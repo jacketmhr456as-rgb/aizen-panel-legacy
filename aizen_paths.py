@@ -6,7 +6,7 @@
 # Old Super JinX volumes (jinx_path / existing database) keep their config paths, subscription path and inbound tag,
 # so every config already given to users keeps working. Only the panel moves to a secret path.
 # Prints shell "export" lines for start.sh and writes /run/jinx/aizen.json for the Python helpers.
-import json, os, re, secrets, shlex, sys
+import json, os, re, secrets, shlex, sys, uuid
 
 D = os.environ.get("AIZEN_DATA_DIR", "/var/lib/marzban")
 F = D + "/aizen.json"
@@ -41,10 +41,12 @@ def fresh():
         cfg.update(legacy=True, sub="sub", tag=LEGACY_TAG,
                    core=b, v=b + "/v", m=b + "/m", t=b + "/t", u=b + "/u", x=b + "/x", s=b + "/s")
     else:
-        a, c = h(5), h(5)
+        # each config gets its own long random id (a UUID, 122 random bits): looks like a normal realtime web app,
+        # e.g. /stream/7e7003e6-c648-4caf-80fd-2cc5856ec905, and can never be guessed or scanned
+        u = lambda: str(uuid.uuid4())
         cfg.update(legacy=False, sub="d/" + h(6), tag=NEW_TAG,
-                   core=f"/v1/{a}/stream", v=f"/v1/{a}/feed", m=f"/v1/{a}/presence", t=f"/v1/{a}/sync",
-                   u=f"/v1/{a}/events", x=f"/static/{c}/chunks", s=f"/static/{c}/media")
+                   core=f"/stream/{u()}", v=f"/socket/{u()}", m=f"/live/{u()}", t=f"/realtime/{u()}",
+                   u=f"/events/{u()}", x=f"/upload/{u()}", s=f"/media/{u()}")
     return cfg
 
 
