@@ -137,7 +137,10 @@ location / {
   add_header Referrer-Policy strict-origin-when-cross-origin always;
   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
   add_header X-Frame-Options SAMEORIGIN always;
-  location ~* \.(css|js|svg|webmanifest|xml|txt)$ { root /opt/aizen/site; expires 7d; add_header X-Content-Type-Options nosniff always; }
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+  add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'self'" always;
+  gzip on; gzip_vary on; gzip_types text/css application/javascript image/svg+xml application/manifest+json text/plain application/xml;
+  location ~* \.(css|js|svg|ico|webmanifest|xml|txt)$ { root /opt/aizen/site; expires 7d; gzip on; gzip_types text/css application/javascript image/svg+xml text/plain application/xml; add_header X-Content-Type-Options nosniff always; }
 }
 location = /index.html { return 301 /; }
 NGX

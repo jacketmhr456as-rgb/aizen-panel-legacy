@@ -4,7 +4,7 @@
 # The products are ones that naturally move a lot of data over long-lived HTTPS / WebSocket connections,
 # which is exactly what the proxy traffic looks like to an observer.
 # Usage: python aizen_site.py <out_dir> <profile_index> <domain>
-import html, json, os, sys, time
+import hashlib, html, json, os, random, struct, sys, time, zlib
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/opt/aizen/site"
 try:
@@ -52,9 +52,15 @@ PROFILES = [
      "posts": [("CRDTs for drawing", "How strokes merge without conflicts."), ("Keeping WebSockets alive on mobile", "Heartbeats, backoff and resumption."), ("A faster canvas", "Moving rendering to the GPU.")]},
 ]
 P = PROFILES[IDX % len(PROFILES)]
+# small per-install details (seeded by the install, stable across restarts): two servers never share a fingerprint
+R = random.Random(int(hashlib.sha256(f"{IDX}:{DOMAIN}".encode()).hexdigest()[:12], 16))
+CITY = R.choice(["Amsterdam", "Berlin", "Lisbon", "Dublin", "Copenhagen", "Zurich", "Tallinn", "Vienna", "Helsinki", "Oslo"])
+FOUNDED = R.randint(2016, 2021)
+TEAM = R.randint(14, 64)
+VER = f"{R.randint(3, 6)}.{R.randint(0, 19)}.{R.randint(0, 9)}"
 N = html.escape(P["name"])
 YEAR = time.strftime("%Y")
-NAV = [("/", "Product"), ("/pricing/", "Pricing"), ("/docs/", "Docs"), ("/blog/", "Blog"), ("/about/", "About")]
+NAV = [("/", "Product"), ("/pricing/", "Pricing"), ("/docs/", "Docs"), ("/blog/", "Blog"), ("/changelog/", "Changelog"), ("/about/", "About")]
 
 CSS = """:root{--c:%(color)s;--a:%(accent)s;--bg:#0b0d12;--fg:#e8eaf0;--mut:#9aa3b2;--card:#141821;--line:#232a36}
 @media (prefers-color-scheme: light){:root{--bg:#fff;--fg:#121620;--mut:#5b6575;--card:#f5f7fb;--line:#e3e7ef}}
@@ -71,8 +77,10 @@ nav a{color:var(--mut);margin-left:22px;font-size:15px}nav a.on,nav a:hover{colo
 .price{font-size:34px;font-weight:700;margin:6px 0}.sec{padding:40px 0 80px}.sec h1{font-size:36px;margin:0 0 12px}.mut{color:var(--mut)}
 code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
 footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mut);font-size:14px}footer .w{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+input{width:100%%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;margin:6px 0 14px}
+.form{max-width:380px;margin:0 auto}.btn.f{width:100%%;border:0;cursor:pointer;font:inherit;font-weight:600}.mt{margin-top:18px}.err{color:#ef4444;min-height:1.6em;font-size:14px}article p{max-width:720px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%%;background:#22c55e;margin-right:8px}
-@media (max-width:640px){nav a{margin-left:12px;font-size:14px}nav a:nth-child(n+4){display:none}}
+@media (max-width:640px){nav a{margin-left:12px;font-size:14px}nav a:nth-child(n+3){display:none}nav a:last-child{display:inline}}
 """ % P
 
 FAV = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
@@ -80,6 +88,8 @@ FAV = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linea
        '<rect width="32" height="32" rx="8" fill="url(#g)"/><path d="M9 21l7-10 7 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 JS = """(function(){var y=document.getElementById('y');if(y)y.textContent=new Date().getFullYear();
+var f=document.getElementById('lf');if(f){f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button'),m=document.getElementById('er');b.disabled=true;m.textContent='';
+setTimeout(function(){b.disabled=false;m.textContent=f.dataset.k==='up'?'Sign-ups are invite-only right now. We have added you to the waitlist.':'Incorrect email or password.';},700+Math.random()*900);});}
 var s=document.getElementById('st');if(s){var t=new Date();s.textContent=t.toUTCString().replace('GMT','UTC');}})();"""
 
 
@@ -92,7 +102,7 @@ def page(path, title, body, desc=None):
 <title>{html.escape(title)}</title><meta name="description" content="{d}">{canon}
 <meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{d}"><meta property="og:type" content="website">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site.css"><meta name="theme-color" content="{P['color']}">
-</head><body><header><div class="w"><a class="logo" href="/"><i></i>{N}</a><nav>{nav}</nav></div></header>
+</head><body><header><div class="w"><a class="logo" href="/"><i></i>{N}</a><nav>{nav}<a href="/login/">Sign in</a></nav></div></header>
 <main>{body}</main>
 <footer><div class="w"><span>&copy; <span id="y">{YEAR}</span> {N}, Inc.</span><span><a href="/status/">Status</a> &middot; <a href="/about/#privacy">Privacy</a> &middot; <a href="/about/#terms">Terms</a></span></div></footer>
 <script src="/assets/site.js" defer></script></body></html>
@@ -119,9 +129,18 @@ docs = f"""<section class="sec"><div class="w"><h1>Documentation</h1><p class="m
 <h3>Realtime</h3><p>Clients keep one WebSocket open per session for presence and change events. Connections are resumed automatically after network changes.</p>
 <h3>Uploads</h3><p>Large uploads are split into chunks and sent in parallel over HTTP/2. Interrupted uploads resume from the last confirmed chunk.</p>
 <h3>Rate limits</h3><p>600 requests per minute per token. Realtime connections are not counted.</p></div></section>"""
-posts = "".join(f'<div class="card"><h3>{html.escape(a)}</h3><p>{html.escape(b)}</p></div>' for a, b in P["posts"])
+def slug(t):
+    return "".join(ch if ch.isalnum() else "-" for ch in t.lower()).strip("-").replace("--", "-")[:60]
+
+
+PDATES = sorted((time.strftime("%B %d, %Y", time.gmtime(time.time() - R.randint(9, 400) * 86400)) for _ in P["posts"]), reverse=True)
+BODY = ["When we started {n}, the hard part was never the happy path. It was the long tail: flaky mobile networks, laptops that sleep mid-transfer, and proxies that cut idle connections without warning.",
+        "Our first version opened a new connection for every operation. It worked in the office and fell apart on hotel Wi-Fi. We moved to one long-lived connection per session, with heartbeats every 25 seconds and resumable state on the server.",
+        "The second change was chunking. Large payloads are now split into pieces of 64 to 512 KB, sent in parallel over HTTP/2, and confirmed one by one, so an interrupted transfer resumes from the last confirmed piece instead of starting again.",
+        "The result: median latency fell, retries dropped by more than half, and support tickets about stuck transfers almost disappeared. We are publishing the numbers on our status page and will keep doing so."]
+posts = "".join(f'<div class="card"><h3><a href="/blog/{slug(a)}/">{html.escape(a)}</a></h3><p>{html.escape(b)}</p><p class="mut">{d}</p></div>' for (a, b), d in zip(P["posts"], PDATES))
 blog = f'<section class="sec"><div class="w"><h1>Engineering blog</h1><p class="mut">Notes from the team building {N}.</p><div class="grid">{posts}</div></div></section>'
-about = f"""<section class="sec"><div class="w"><h1>About {N}</h1><p>We are a small, remote team building infrastructure we would want to use ourselves.</p>
+about = f"""<section class="sec"><div class="w"><h1>About {N}</h1><p>Founded in {FOUNDED} in {CITY}. We are a team of {TEAM}, mostly remote, building infrastructure we would want to use ourselves.</p>
 <h3 id="privacy">Privacy</h3><p>We collect the minimum needed to run the service. We never sell data. Content is encrypted in transit and at rest.</p>
 <h3 id="terms">Terms</h3><p>Use of the service is subject to our acceptable use policy. Contact us for the full agreement.</p>
 <h3>Contact</h3><p>hello@{DOMAIN or 'example.com'}</p></div></section>"""
@@ -131,6 +150,24 @@ status = """<section class="sec"><div class="w"><h1>System status</h1><p><span c
 <p class="mut">Last checked <span id="st"></span></p></div></section>"""
 nf = '<section class="sec"><div class="w"><h1>404</h1><p class="mut">This page could not be found.</p><p><a class="btn g" href="/">Back to home</a></p></div></section>'
 
+login = f"""<section class="sec"><div class="w form"><h1>Sign in</h1><p class="mut">Welcome back to {N}.</p>
+<form id="lf" data-k="in" autocomplete="on"><label>Email<input type="email" name="email" required autocomplete="username"></label>
+<label>Password<input type="password" name="password" required autocomplete="current-password"></label><div class="err" id="er"></div>
+<button class="btn f" type="submit">Sign in</button></form>
+<p class="mut mt">New here? <a href="/signup/">Create an account</a> &middot; <a href="/login/">Forgot password?</a></p></div></section>"""
+signup = f"""<section class="sec"><div class="w form"><h1>Create your account</h1><p class="mut">Free for 14 days. No card required.</p>
+<form id="lf" data-k="up"><label>Work email<input type="email" name="email" required></label><label>Password<input type="password" name="password" minlength="8" required></label>
+<div class="err" id="er"></div><button class="btn f" type="submit">Get started</button></form></div></section>"""
+CH = [("Faster reconnects on mobile networks", "Sessions now resume in under a second after a network change."), ("HTTP/2 chunked uploads", "Large transfers are split and sent in parallel."),
+      ("New regions", "Two more edge locations in Europe."), ("Dark mode", "The dashboard follows your system theme."), ("Audit log export", "Download a CSV of every workspace event.")]
+chg = "".join(f'<div class="card"><h3>v{VER.rsplit(".", 2)[0]}.{max(0, int(VER.split(".")[1]) - i)}.0 &middot; {html.escape(a)}</h3><p>{html.escape(b)}</p></div>' for i, (a, b) in enumerate(CH))
+changelog = f'<section class="sec"><div class="w"><h1>Changelog</h1><p class="mut">What is new in {N}. Current release: v{VER}.</p>{chg}</div></section>'
+for (a, b), d in zip(P["posts"], PDATES):
+    art = "".join(f"<p>{html.escape(x.format(n=P['name']))}</p>" for x in BODY)
+    write(f"blog/{slug(a)}/index.html", page("/blog/", f"{a} | {P['name']}", f'<section class="sec"><div class="w"><article><p class="mut">{d}</p><h1>{html.escape(a)}</h1><p class="mut">{html.escape(b)}</p>{art}</article><p><a href="/blog/">&larr; All posts</a></p></div></section>', b))
+write("login/index.html", page("/login/", f"Sign in | {P['name']}", login))
+write("signup/index.html", page("/signup/", f"Sign up | {P['name']}", signup))
+write("changelog/index.html", page("/changelog/", f"Changelog | {P['name']}", changelog))
 write("index.html", page("/", f"{P['name']} | {P['tag']}", home))
 write("pricing/index.html", page("/pricing/", f"Pricing | {P['name']}", pricing))
 write("docs/index.html", page("/docs/", f"Docs | {P['name']}", docs))
@@ -142,9 +179,21 @@ write("404.html", page("/404", f"Not found | {P['name']}", nf))
 write("assets/site.css", CSS)
 write("assets/site.js", JS)
 write("favicon.svg", FAV)
-write("robots.txt", "User-agent: *\nAllow: /\nDisallow: /api/\n" + (f"Sitemap: https://{DOMAIN}/sitemap.xml\n" if DOMAIN else ""))
+
+
+def ico():
+    c = P["color"].lstrip("#"); r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
+    px = bytes([b, g, r, 255]) * 256
+    bmp = struct.pack("<IiiHHIIiiII", 40, 16, 32, 1, 32, 0, len(px), 0, 0, 0, 0) + px + b"\0" * 64
+    return struct.pack("<HHH", 0, 1, 1) + struct.pack("<BBBBHHII", 16, 16, 0, 0, 1, 32, len(bmp), 22) + bmp
+
+
+os.makedirs(OUT, exist_ok=True)
+with open(os.path.join(OUT, "favicon.ico"), "wb") as fh:
+    fh.write(ico())
+write("robots.txt", "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /login/\nDisallow: /signup/\n" + (f"Sitemap: https://{DOMAIN}/sitemap.xml\n" if DOMAIN else ""))
 if DOMAIN:
-    urls = "".join(f"<url><loc>https://{DOMAIN}{h}</loc></url>" for h, _ in NAV + [("/status/", "")])
+    urls = "".join(f"<url><loc>https://{DOMAIN}{h}</loc></url>" for h, _ in NAV + [("/status/", ""), ("/login/", ""), ("/signup/", "")])
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
     write(".well-known/security.txt", f"Contact: mailto:security@{DOMAIN}\nExpires: {int(YEAR) + 1}-12-31T23:59:59Z\nPreferred-Languages: en\n")
 write("site.webmanifest", json.dumps({"name": P["name"], "short_name": P["name"], "icons": [{"src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any"}],
