@@ -50,7 +50,7 @@ show_info() {
   else
     say "login:    the password you set in the panel (forgot it? add RESET_ADMIN_PASSWORD=1 to $DIR/.env and run: bash install.sh restart)"
   fi
-  printf '%s\n' "$logs" | grep -q 'self-signed' && say "the certificate is self-signed: the browser warns once, configs already allow it"
+  printf '%s\n' "$logs" | grep -q 'self-signed' && say "self-signed certificate: the browser warns once on the panel; configs are Reality, the subscription link is plain http"
   echo
 }
 

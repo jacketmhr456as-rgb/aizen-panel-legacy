@@ -406,7 +406,7 @@ trap 'kill -TERM $MAIN 2>/dev/null; wait $MAIN; exit 0' TERM INT
 
 echo "[start] =================================================="
 echo "[start]  panel:  ${PUBLIC_ORIGIN}${AIZEN_PANEL}/"
-[ "$AIZEN_TLS_SELF" = "1" ] && echo "[start]  (self-signed certificate: the browser warns once; configs already allow it)"
+[ "$AIZEN_TLS_SELF" = "1" ] && echo "[start]  (self-signed certificate: the browser warns once; configs are Reality)"
 echo "[start]  (everything else on this address is an ordinary website)"
 echo "[start] =================================================="
 
