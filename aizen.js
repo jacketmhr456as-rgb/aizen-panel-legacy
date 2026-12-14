@@ -471,7 +471,7 @@
     sel.onchange = function () { inp.dispatchEvent(new Event("input", { bubbles: true })); };
     if (gbVal != null) api.set(gbVal); else sel.value = "GB";
     inp.step = "any"; inp.inputMode = "decimal";
-    fld.jxUnit = api; return api;
+    fld.aizUnit = api; return api;
   }
   function dTxt(ts) {
     if (!ts) return rt("never");
@@ -480,7 +480,7 @@
   }
   function dtTxt(ts) { try { return new Date(ts * 1000).toLocaleString(loc(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " "); } }
   function daysLeft(ts) { return ts ? Math.ceil((ts * 1000 - Date.now()) / 86400000) : 0; }
-  function jx(method, path, body) {
+  function aizReq(method, path, body) {
     var h = { "Authorization": "Bearer " + token() }; if (body) h["Content-Type"] = "application/json";
     return tfetch(path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined, credentials: "same-origin" })
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: "other" }; }).then(function (j) { if (!r.ok || !j || j.ok === false) throw { code: (j && j.error) || (r.status === 401 ? "login_required" : r.status === 503 ? "busy" : "other") }; return j; }); },
@@ -783,7 +783,7 @@
         bC.onclick = function () { copyText(credText(r.username, null, r.domain)).then(function () { f.msg(rt("copied"), true); }, function () {}); };
         bP.onclick = function () {
           f.load(bP, true);
-          jx("PUT", "/aizen-api/resellers/" + encodeURIComponent(r.username), { enabled: r.state === "disabled" })
+          aizReq("PUT", "/aizen-api/resellers/" + encodeURIComponent(r.username), { enabled: r.state === "disabled" })
             .then(function () { load(function () { f.msg(rt("saved"), true); }); }, function (e) { f.load(bP, false); f.msg(rerr(e)); });
         };
         bD.onclick = function () { confirmDel(r); };
@@ -796,7 +796,7 @@
     }
     function load(done) {
       if (!list.length) { f.body.innerHTML = '<div class="jr-empty"><span class="jr-sp"></span> ' + H(rt("loading")) + '</div>'; }
-      jx("GET", "/aizen-api/resellers").then(function (r) { list = r.resellers || []; DOMS = r.domains || []; table(); if (done) done(); },
+      aizReq("GET", "/aizen-api/resellers").then(function (r) { list = r.resellers || []; DOMS = r.domains || []; table(); if (done) done(); },
         function (e) { table(); f.msg(rerr(e)); if (done) done(); });
     }
     function form(r) {
@@ -856,7 +856,7 @@
         var body = { max_users: mu, quota_gb: edit && fq.querySelector("input").value + fqU.sel.value === q0 ? r.quota / GBY : qg, expire: exp, note: fn.querySelector("input").value.trim(), title: ft.querySelector("input").value.trim(), domain: dom };
         if (edit) { body.enabled = en.querySelector("input").checked; if (PW) body.password = PW; if (U !== r.username) body.new_username = U; } else { body.username = U; body.password = PW; }
         f.busy = true; f.load(save, true); cancel.disabled = true; f.msg("");
-        jx(edit ? "PUT" : "POST", "/aizen-api/resellers" + (edit ? "/" + encodeURIComponent(r.username) : ""), body).then(function () {
+        aizReq(edit ? "PUT" : "POST", "/aizen-api/resellers" + (edit ? "/" + encodeURIComponent(r.username) : ""), body).then(function () {
           f.busy = false;
           if (edit && (PW || U !== r.username || dom !== (r.domain || ""))) done(U, PW || null, true, null, dom);       // new login info / address -> show it to copy
           else if (edit) { f.q(".jp-title").textContent = rt("title"); load(function () { f.msg(rt("saved"), true); }); }
@@ -935,7 +935,7 @@
         var d = num(fd), body = { username: U.value.trim(), password: P.value, max_users: num(fm), quota_gb: fqU.gb(), expire: d > 0 ? Math.floor(Date.now() / 1000) + d * 86400 : 0,
           title: ft.querySelector("input").value.trim(), note: fn.querySelector("input").value.trim(), domain: fdom.value() || "" };
         f.busy = true; f.load(save, true); cancel.disabled = true; f.msg("");
-        jx("POST", "/aizen-api/resellers", body).then(function () { f.busy = false; list.push({ username: body.username }); done(body.username, body.password, false, body, body.domain); },
+        aizReq("POST", "/aizen-api/resellers", body).then(function () { f.busy = false; list.push({ username: body.username }); done(body.username, body.password, false, body, body.domain); },
           function (er) { f.busy = false; f.load(save, false); cancel.disabled = false; f.msg(rerr(er)); paint(); });
       };
       f.foot.appendChild(cancel); f.foot.appendChild(save);
@@ -992,7 +992,7 @@
         if (!ag && !ad && !au) { f.msg(rerr({ code: "nothing" })); return; }
         if (au && r.max_users + au < 10) { f.msg(rerr({ code: "min_capacity" })); return; }
         f.busy = true; f.load(go, true); back.disabled = true; f.msg("");
-        jx("POST", "/aizen-api/resellers/" + encodeURIComponent(r.username) + "/charge", { add_gb: ag, add_days: ad, add_users: au }).then(function () {
+        aizReq("POST", "/aizen-api/resellers/" + encodeURIComponent(r.username) + "/charge", { add_gb: ag, add_days: ad, add_users: au }).then(function () {
           f.busy = false; f.q(".jp-title").textContent = rt("title"); load(function () { f.msg(rt("charged"), true); });
         }, function (e) { f.busy = false; f.load(go, false); back.disabled = false; f.msg(rerr(e)); });
       };
@@ -1010,7 +1010,7 @@
     function history(r) {
       f.body.innerHTML = '<div class="jr-empty"><span class="jr-sp"></span> ' + H(rt("loading")) + '</div>'; f.foot.innerHTML = ""; f.q(".jp-title").textContent = rt("hist") + " · " + (r.title || r.username);
       var back = f.btn(rt("back"), "primary"); back.onclick = function () { f.q(".jp-title").textContent = rt("title"); table(); }; f.foot.appendChild(back);
-      jx("GET", "/aizen-api/resellers/" + encodeURIComponent(r.username) + "/history").then(function (j) {
+      aizReq("GET", "/aizen-api/resellers/" + encodeURIComponent(r.username) + "/history").then(function (j) {
         var lg = (j && j.log) || []; f.body.innerHTML = "";
         if (!lg.length) { var e = document.createElement("div"); e.className = "jr-empty"; e.textContent = rt("histEmpty"); f.body.appendChild(e); return; }
         var box = document.createElement("div"); box.className = "jr-hist";
@@ -1029,7 +1029,7 @@
       no.onclick = table;
       yes.onclick = function () {
         f.busy = true; f.load(yes, true); no.disabled = true;
-        jx("DELETE", "/aizen-api/resellers/" + encodeURIComponent(r.username)).then(function () { f.busy = false; load(function () { f.msg(rt("deleted"), true); }); },
+        aizReq("DELETE", "/aizen-api/resellers/" + encodeURIComponent(r.username)).then(function () { f.busy = false; load(function () { f.msg(rt("deleted"), true); }); },
           function (e) { f.busy = false; f.load(yes, false); no.disabled = false; f.msg(rerr(e)); });
       };
       f.foot.appendChild(no); f.foot.appendChild(yes);
@@ -1041,7 +1041,7 @@
     var f = frame("aizen-rs", PIE_PATH, rt("meTitle"), true);
     f.body.innerHTML = '<div class="jr-empty"><span class="jr-sp"></span></div>';
     var close = f.btn(rt("close"), "primary"); close.onclick = f.close; f.foot.appendChild(close);
-    jx("GET", "/aizen-api/me").then(function (m) {
+    aizReq("GET", "/aizen-api/me").then(function (m) {
       var pct = m.quota ? Math.min(100, m.charge / m.quota * 100) : 0, dl = daysLeft(m.expire);
       f.body.innerHTML = '<p class="jr-intro" style="margin-bottom:1rem"></p><div class="jr-stat">' +
         '<div class="jr-card"><span>' + H(rt("status")) + '</span><b><span class="jr-badge jr-b-' + H(m.state) + '">' + H(rt("st")[m.state] || m.state) + '</span></b></div>' +
@@ -1061,7 +1061,7 @@
     if (ME.tok === tk && ME.info) return Promise.resolve(ME.info);
     if (ME.tok === tk && ME.wait) return ME.wait;
     ME.tok = tk;
-    ME.wait = jx("GET", "/aizen-api/me").then(function (m) { ME.info = m; ME.wait = null; subDomSave(m); return m; },
+    ME.wait = aizReq("GET", "/aizen-api/me").then(function (m) { ME.info = m; ME.wait = null; subDomSave(m); return m; },
       function () { ME.wait = null; ME.info = null; return api("GET", "/api/admin").then(function (a) { ME.info = { sudo: !!(a && a.is_sudo), reseller: false }; return ME.info; }, function () { return null; }); });
     return ME.wait;
   }

@@ -8,7 +8,7 @@
 #   tunnel down         -> handled by the auto-restart loop in start.sh, reported here
 #   RAM almost full     -> gentle Xray restart BEFORE the server runs out of memory (otherwise Railway kills everything)
 #   Xray restart refused by the panel API -> the stuck xray process is stopped, the panel starts a fresh core by itself
-#   /jx-status          -> live status of every part (nginx, panel, each config, RAM, last fix), no secrets in it
+#   /aizen-status          -> live status of every part (nginx, panel, each config, RAM, last fix), no secrets in it
 # Optional Telegram alerts: set DOCTOR_TG_TOKEN + DOCTOR_TG_CHAT
 import os, signal, socket, subprocess, time, json, urllib.request, urllib.parse
 
@@ -273,7 +273,7 @@ while True:
             fix_xray(f"memory {round(used * 100 / limit)}% full")
     except Exception as e:
         log(f"ram check failed: {e}")
-    # live status for /jx-status
+    # live status for /aizen-status
     parts = {"nginx": up(PORTS["nginx"]), "panel": panel_fail == 0, "subscription page": sub_ok() if os.path.exists(SUB_G) else True}
     for n in WS_PATHS:
         parts[n] = n not in down

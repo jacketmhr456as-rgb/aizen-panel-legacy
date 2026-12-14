@@ -43,7 +43,7 @@ button,a{font:inherit;color:inherit}
 /* ================= ignition intro (auto-removes even if JS dies) ================= */
 .intro{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:var(--bg);animation:ig-out .5s var(--e) 1.15s forwards;pointer-events:none}
 .intro .ig{width:84px;height:84px;color:var(--gold);filter:drop-shadow(0 0 22px rgba(233,201,135,.55))}
-.intro .ig path{stroke-dasharray:220;stroke-dashoffset:220;animation:draw .9s var(--e) forwards}.intro .ig .sg-j{animation-delay:.18s}.intro .ig .sg-bolt{animation-delay:.36s}
+.intro .ig path{stroke-dasharray:220;stroke-dashoffset:220;animation:draw .9s var(--e) forwards}.intro .ig .sg-a{animation-delay:.18s}.intro .ig .sg-bolt{animation-delay:.36s}
 .intro p{position:absolute;top:calc(50% + 62px);left:0;right:0;text-align:center;font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:6px;color:var(--t3);opacity:0;animation:fadein .5s .45s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes fadein{to{opacity:1}}@keyframes ig-out{to{opacity:0;visibility:hidden}}
 html.seen .intro{display:none}
@@ -329,7 +329,7 @@ html.lite .top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(
 html.lite .amb i,html.lite .amb .dust,html.lite .amb .neb,html.lite .amb .floor,html.lite .foil,html.lite .b.pri::after,html.lite .portal::after,html.lite .portal .aur,html.lite .word,html.lite .serial span{animation:none!important}
 html.lite .dock,html.lite .sheet{-webkit-backdrop-filter:none;backdrop-filter:none}html.lite .dock{background:var(--dev)}html.lite .amb .gr{display:none}
 html.fixx #app,html.fixx .device{overflow-x:hidden}
-html.jx-sw *,html.jx-sw *::before,html.jx-sw *::after{transition:none!important}
+html.aiz-sw *,html.aiz-sw *::before,html.aiz-sw *::after{transition:none!important}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-new(root){z-index:2}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rise{opacity:1;transform:none}.intro{display:none}}
@@ -337,9 +337,9 @@ html.jx-sw *,html.jx-sw *::before,html.jx-sw *::after{transition:none!important}
 </head>
 <body>
 <div class="amb" aria-hidden="true"><span class="neb"></span><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i><span class="floor"></span><span class="dust"></span><span class="gr"></span></div>
-<div class="intro" id="jx-intro" aria-hidden="true"><svg class="ig" viewBox="0 0 64 64" fill="none"><path class="sg-hex" d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="sg-j" d="M38 16v20.5a8.5 8.5 0 0 1-17 0" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path class="sg-bolt" d="M33 24 27 33h6l-3 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><p>SUPER AIZEN</p></div>
-<script>try{if(sessionStorage.getItem("jx-seen"))document.documentElement.classList.add("seen");sessionStorage.setItem("jx-seen","1")}catch(e){}</script>
-<script>try{localStorage.removeItem("jx-view")}catch(e){}</script>
+<div class="intro" id="aiz-intro" aria-hidden="true"><svg class="ig" viewBox="0 0 64 64" fill="none"><path class="sg-hex" d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="sg-a" d="M20 46 32 16l12 30" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path class="sg-bolt" d="M33 24 27 33h6l-3 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><p>SUPER AIZEN</p></div>
+<script>try{if(sessionStorage.getItem("aiz-seen"))document.documentElement.classList.add("seen");sessionStorage.setItem("aiz-seen","1")}catch(e){}</script>
+<script>try{localStorage.removeItem("aiz-view")}catch(e){}</script>
 <script id="aizen-data" type="application/json">{"username": {{ user.username|tojson }}, "status": {{ user.status|string|tojson }}, "used": {{ (user.used_traffic or 0)|tojson }}, "limit": {{ (user.data_limit or 0)|tojson }}, "expire": {{ (user.expire or 0)|tojson }}, "reset": {{ (user.data_limit_reset_strategy|string)|tojson }}, "online": {{ ((user.online_at|string) if user.online_at else "")|tojson }}, "hold": {{ (user.on_hold_expire_duration or 0)|tojson }}, "links": {{ (user.links or [])|tojson }}, "sub": {{ (user.subscription_url or "")|tojson }}}</script>
 <div class="device"><main class="stack" id="app"></main></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="sbox"><h3 id="sh-t"></h3><div id="sh-q"></div><button type="button" class="b full" id="sh-x"></button></div></div>
@@ -535,7 +535,7 @@ function AizenModel(D, o) {
 }
 
 /* 📶 operator guide: which configs fit which operator best (the same table as the README). Order = try first. */
-var JX_OPS = [
+var AIZ_OPS = [
   { k: "all", fa: "همه", en: "All" },
   { k: "mci", fa: "همراه اول", en: "MCI", c: ["Turbo Iran", "Ghost Anti-Filter", "Ninja Stealth", "Warp Speed", "Cloud Storm", "Swift Shield", "Meteor"] },
   { k: "mtn", fa: "ایرانسل", en: "Irancell", c: ["Turbo Iran", "Rocket", "Lightning", "Swift Shield", "Quantum", "Hyper Drive", "Reality Pulse"] },
@@ -543,20 +543,20 @@ var JX_OPS = [
   { k: "rtl", fa: "رایتل", en: "Rightel", c: ["Turbo Iran", "Swift Shield", "Meteor", "Warp Speed", "Ninja Stealth", "Cloud Storm"] },
   { k: "wifi", fa: "وای‌فای", en: "Wi-Fi", c: ["Turbo Iran", "Rocket", "Lightning", "Hyper Drive", "Quantum", "Reality Pulse", "Dark Matter"] }
 ];
-function jxOp(k) { for (var i = 0; i < JX_OPS.length; i++) if (JX_OPS[i].k === k) return JX_OPS[i]; return JX_OPS[0]; }
+function aizOp(k) { for (var i = 0; i < AIZ_OPS.length; i++) if (AIZ_OPS[i].k === k) return AIZ_OPS[i]; return AIZ_OPS[0]; }
 /* rank of a config for this operator: 0..n = recommended (lower = try first), -1 = not in its list */
-function jxRank(op, remark) { var o = jxOp(op); if (!o.c) return -1; var n = cfgName(remark);
+function aizRank(op, remark) { var o = aizOp(op); if (!o.c) return -1; var n = cfgName(remark);
   for (var i = 0; i < o.c.length; i++) if (n.indexOf(o.c[i]) >= 0) return i; return -1; }
 /* config list: panel order for "all"; for an operator its recommended configs come first (in that order) */
 function AizenCfgList(m, op) {
-  var E = AizenEsc, I = AizenIcon, T = m.T, h = "", o = jxOp(op), idx = m.links.map(function (_, i) { return i; }), top = -1;
-  if (o.c) { var r = idx.map(function (i) { return jxRank(op, m.remarks[i]); });
+  var E = AizenEsc, I = AizenIcon, T = m.T, h = "", o = aizOp(op), idx = m.links.map(function (_, i) { return i; }), top = -1;
+  if (o.c) { var r = idx.map(function (i) { return aizRank(op, m.remarks[i]); });
     idx.sort(function (a, b) { var x = r[a] < 0 ? 999 : r[a], y = r[b] < 0 ? 999 : r[b]; return x - y || a - b; });
     if (idx.length && r[idx[0]] >= 0) top = idx[0]; }
   var pick = o.c ? top : m.rec;
   if (!m.links.length) h += '<div class="empty">' + E(T.empty) + '</div>';
   idx.forEach(function (i, n) {
-    var fit = !!o.c && jxRank(op, m.remarks[i]) >= 0;
+    var fit = !!o.c && aizRank(op, m.remarks[i]) >= 0;
     h += '<div class="row cfg' + (fit ? " fit" : "") + '"><span class="idx ltr">' + (n < 9 ? "0" : "") + (n + 1) + '</span><span class="grow"><b title="' + E(m.remarks[i]) + '">' + E(cfgName(m.remarks[i])) + '</b><small><span class="pr pr-' + E(m.protos[i].slice(0, 6) || "cfg") + ' ltr">' + E(m.protos[i].slice(0, 6) || "cfg") + (m.nets[i] ? " · " + E(m.nets[i]) : "") + '</span><span class="rtb rt-' + E(m.routes[i]) + '">' + E(T.rt[m.routes[i]] || T.rt.other) + '</span>' +
          (m.routes[i] === "direct" || m.routes[i] === "frag" ? '<span class="pgc ltr" data-pg="1">…</span>' : '') +
          (i === pick ? '<span class="pick">' + E(o.c ? (m.fa ? "⭐ اول این رو بزن" : "⭐ Try first") : (m.fa ? "⭐ پیشنهاد آیزن" : "⭐ AIZEN pick")) + '</span>' :
@@ -568,7 +568,7 @@ function AizenCfgList(m, op) {
 }
 function AizenOps(m, op) {
   var E = AizenEsc, h = '<div class="ops" role="radiogroup" aria-label="' + E(m.fa ? "اپراتور شما" : "Your operator") + '"><span class="opl">' + E(m.fa ? "اپراتورت:" : "Operator:") + '</span>';
-  JX_OPS.forEach(function (o) { h += '<button type="button" role="radio" aria-checked="' + (o.k === op) + '" class="' + (o.k === op ? "on" : "") + '" data-a="op" data-v="' + o.k + '">' + E(m.fa ? o.fa : o.en) + '</button>'; });
+  AIZ_OPS.forEach(function (o) { h += '<button type="button" role="radio" aria-checked="' + (o.k === op) + '" class="' + (o.k === op ? "on" : "") + '" data-a="op" data-v="' + o.k + '">' + E(m.fa ? o.fa : o.en) + '</button>'; });
   return h + '</div>';
 }
 
@@ -602,12 +602,12 @@ function AizenSerial(s) {
   s = String(s || "aizen"); var h1 = 0x811c9dc5, h2 = 0x1505;
   for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = ((h2 << 5) + h2 + c) >>> 0; }
   var x = ("00000000" + h1.toString(16)).slice(-8).toUpperCase(), y = ("00000000" + h2.toString(16)).slice(-4).toUpperCase();
-  return "JX-" + x.slice(0, 4) + "-" + x.slice(4) + "-" + y;
+  return "AZ-" + x.slice(0, 4) + "-" + x.slice(4) + "-" + y;
 }
 /* the AIZEN sigil: J + lightning inside a hex, drawn with strokes */
 function AizenSigil(cls) {
   return '<svg class="' + cls + '" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path class="sg-hex" d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
-         '<path class="sg-j" d="M38 16v20.5a8.5 8.5 0 0 1-17 0" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>' +
+         '<path class="sg-a" d="M20 46 32 16l12 30" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>' +
          '<path class="sg-bolt" d="M33 24 27 33h6l-3 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
@@ -645,7 +645,7 @@ function AizenRender(D, o) {
 
   h += '<div class="cols"><div class="col cl">';
   /* the pass */
-  h += '<section class="pass-wrap' + A + '" id="s-pass"' + rise() + '><div class="pass st-' + m.status + '" id="jx-pass">' +
+  h += '<section class="pass-wrap' + A + '" id="s-pass"' + rise() + '><div class="pass st-' + m.status + '" id="aiz-pass">' +
        '<span class="foil" aria-hidden="true"></span><span class="glare" aria-hidden="true"></span>' + AizenSigil("wm") +
        '<div class="p-top"><span class="p-lbl ltr">' + E(T.pass) + '</span><span class="chip s-' + m.status + '"><i></i>' + E(T.st[m.status]) + '</span></div>' +
        '<div class="p-mid"><small>' + E(T.holder) + '</small><div class="uname ltr">' + E(D && D.username || "-") + '</div>' +
@@ -653,7 +653,7 @@ function AizenRender(D, o) {
        '<div class="perf" aria-hidden="true"></div>' +
        '<div class="stub"><div><small>' + E(T.left2) + '</small><b class="ltr">' + (big ? '<span data-count="' + E(big.v) + '">' + E(big.v) + '</span><em>' + E(big.u) + '</em>' : "∞") + '</b></div>' +
        '<div><small>' + E(T.exp2) + '</small><b class="sm">' + E(m.hasTime ? m.untilTxt : T.noexp) + '</b></div>' +
-       '<div><small>' + E(T.cd) + '</small><b class="sm cd" id="jx-cd">' + E(m.timeTxt) + '</b></div></div></div></section>';
+       '<div><small>' + E(T.cd) + '</small><b class="sm cd" id="aiz-cd">' + E(m.timeTxt) + '</b></div></div></div></section>';
 
   var bkey = m.status !== "active" ? m.status : (m.near ? "near" : "");
   if (bkey) h += '<div class="banner ' + (bkey === "expired" || bkey === "limited" ? "bad" : bkey === "on_hold" ? "info" : "warn") + A + '"' + rise() + '>' +
@@ -663,8 +663,8 @@ function AizenRender(D, o) {
   var cc = m.conn === "on" ? "on-c" : m.conn === "recent" ? "mid-c" : "off-c";
   h += '<div class="tele' + A + '"' + rise() + '>' +
        '<div class="tl"><span>' + E(T.conn) + '</span><b class="' + cc + '"><i></i>' + E(m.conn === "on" ? T.connOn : m.conn === "recent" ? T.connRecent : T.connOff) + '</b></div>' +
-       '<div class="tl wide has-sp"><span>' + E(T.ping) + '</span><b id="jx-ping" class="ltr off-c">' + (o.ping == null ? "…" : o.ping < 0 ? "—" : E(o.ping + " ms")) + '</b>' +
-       '<svg class="spark" id="jx-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,20 100,20"/></svg></div>' +
+       '<div class="tl wide has-sp"><span>' + E(T.ping) + '</span><b id="aiz-ping" class="ltr off-c">' + (o.ping == null ? "…" : o.ping < 0 ? "—" : E(o.ping + " ms")) + '</b>' +
+       '<svg class="spark" id="aiz-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,20 100,20"/></svg></div>' +
        '<div class="tl"><span>' + E(T.count) + '</span><b class="ltr">' + m.links.length + '</b></div></div>';
 
   /* channel portal */
@@ -699,7 +699,7 @@ function AizenRender(D, o) {
        '<button type="button" class="b sm" data-a="reload">' + I("sync") + '<span>' + E(T.refresh) + '</span></button></div></section>';
 
   /* configs (panel order, one per row) */
-  h += '<section class="panel' + A + '" id="s-cfg"' + rise() + '><div class="ph"><h2>' + I("signal") + E(T.cfgs) + '</h2><span class="aux ltr">' + m.links.length + '</span></div>' + (m.links.length > 1 ? AizenOps(m, o.op) : '') + '<div class="list" id="jx-cfgs">';
+  h += '<section class="panel' + A + '" id="s-cfg"' + rise() + '><div class="ph"><h2>' + I("signal") + E(T.cfgs) + '</h2><span class="aux ltr">' + m.links.length + '</span></div>' + (m.links.length > 1 ? AizenOps(m, o.op) : '') + '<div class="list" id="aiz-cfgs">';
   h += AizenCfgList(m, o.op);
   h += '</div>';
   if (m.links.length) h += '<div class="ptip">' + I("signal") + '<span class="grow"><b>' + E(m.fa ? "پینگ دقیق‌تر در v2rayNG" : "More accurate ping in v2rayNG") + '</b><small>' +
@@ -714,12 +714,12 @@ function AizenRender(D, o) {
   h += '<section class="panel' + A + '" id="s-apps"' + rise() + '><div class="ph"><h2>' + I("device") + E(T.apps) + '</h2></div>' +
        '<div class="seg" role="tablist" style="--n:' + m.plats.length + ';--k:' + m.plats.indexOf(tab) + '"><span class="ind" aria-hidden="true"></span>';
   m.plats.forEach(function (p) { h += '<button type="button" role="tab" aria-selected="' + (p === tab) + '" class="' + (p === tab ? "on" : "") + '" data-a="tab" data-v="' + E(p) + '">' + E(T.tabs[p]) + '</button>'; });
-  h += '</div><div class="list" id="jx-apps">' + AizenApps(m, tab, m.fa) + '</div></section>';
+  h += '</div><div class="list" id="aiz-apps">' + AizenApps(m, tab, m.fa) + '</div></section>';
 
   /* care bot */
-  h += '<section class="panel care' + A + '" id="s-care"' + rise() + '><div class="ph"><h2>' + I("shield") + '<span class="ltr">' + E(T.care) + '</span></h2><span class="aux ltr" id="jx-bot-t">24/7</span></div>' +
-       '<div class="bot"><span class="bav run" id="jx-bav">' + I("spark") + '</span><span class="grow"><b id="jx-bot-s">' + E(T.botIdle) + '</b><small>' + E(T.botD) + '</small></span></div>' +
-       '<div class="term ltr" id="jx-term" aria-live="polite"><p><i>›</i> aizen-care boot</p></div>' +
+  h += '<section class="panel care' + A + '" id="s-care"' + rise() + '><div class="ph"><h2>' + I("shield") + '<span class="ltr">' + E(T.care) + '</span></h2><span class="aux ltr" id="aiz-bot-t">24/7</span></div>' +
+       '<div class="bot"><span class="bav run" id="aiz-bav">' + I("spark") + '</span><span class="grow"><b id="aiz-bot-s">' + E(T.botIdle) + '</b><small>' + E(T.botD) + '</small></span></div>' +
+       '<div class="term ltr" id="aiz-term" aria-live="polite"><p><i>›</i> aizen-care boot</p></div>' +
        '<button type="button" class="b pri full" data-a="diag">' + I("shield") + '<span>' + E(T.botRun) + '</span></button>' +
        '<div class="steps">';
   T.g.forEach(function (s, i) { h += '<div class="step"><b class="ltr">' + (i + 1) + '</b><p>' + E(s) + '</p></div>'; });
@@ -774,11 +774,11 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
   var S = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   var ua = navigator.userAgent || "";
   var st = {
-    theme: S.get("jx-theme") === "light" ? "light" : "dark",
-    lang: S.get("jx-lang") === "en" ? "en" : "fa",
+    theme: S.get("aiz-theme") === "light" ? "light" : "dark",
+    lang: S.get("aiz-lang") === "en" ? "en" : "fa",
     tab: /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && "ontouchend" in document) ? "ios" : /windows/i.test(ua) ? "windows" : "android",
     ping: null, pings: [], loadedAt: Date.now(),
-    op: jxOp(S.get("jx-op")).k
+    op: aizOp(S.get("aiz-op")).k
   };
   if (AIZEN_CONFIG.platforms.indexOf(st.tab) < 0) st.tab = AIZEN_CONFIG.platforms[0] || "android";
   var M = null;   /* current model (exact values used by every button) */
@@ -826,7 +826,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
     })(els[i]);
   }
   function bindTilt() {
-    var p = $("jx-pass"); if (!p || p._tilt || !p.addEventListener) return; p._tilt = 1;
+    var p = $("aiz-pass"); if (!p || p._tilt || !p.addEventListener) return; p._tilt = 1;
     var q = null, set = function (x, y) {
       if (q) return; q = 1;
       raf(function () { q = null; p.style.setProperty("--ry", ((x - .5) * 14).toFixed(2) + "deg"); p.style.setProperty("--rx", ((.5 - y) * 12).toFixed(2) + "deg");
@@ -837,7 +837,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
     p.addEventListener("pointerleave", reset); p.addEventListener("pointerup", reset); p.addEventListener("pointercancel", reset);
   }
   function drawSpark() {
-    var sv = $("jx-spark"); if (!sv) return;
+    var sv = $("aiz-spark"); if (!sv) return;
     var a = st.pings.slice(-12), pl = sv.firstChild || sv.querySelector && sv.querySelector("polyline"); if (!pl || !pl.setAttribute) return;
     if (a.length < 2) { pl.setAttribute("points", "0,20 100,20"); return; }
     var mx = Math.max.apply(null, a), mn = Math.min.apply(null, a), rg = Math.max(1, mx - mn), pts = [];
@@ -858,10 +858,10 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
     for (var k = 0; k < ds.length; k++) ds[k].classList.toggle("on", ds[k].getAttribute("data-v") === cur);
   }
   function switchTheme(btn) {
-    var go = function () { st.theme = st.theme === "dark" ? "light" : "dark"; S.set("jx-theme", st.theme); applyTheme(); };
+    var go = function () { st.theme = st.theme === "dark" ? "light" : "dark"; S.set("aiz-theme", st.theme); applyTheme(); };
     var calm = (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) || root.classList.contains("lite");
-    root.classList.add("jx-sw");                       // all transitions off: nothing fades in late
-    var end = function () { root.classList.remove("jx-sw"); };
+    root.classList.add("aiz-sw");                       // all transitions off: nothing fades in late
+    var end = function () { root.classList.remove("aiz-sw"); };
     if (document.startViewTransition && !calm) {
       var r = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : { left: innerWidth / 2, top: 0, width: 0, height: 0 };
       var x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
@@ -886,7 +886,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
 
   /* ---------- live parts (patched in place: no flicker, no scroll jump) ---------- */
   function setPing() {
-    var n = $("jx-ping"); if (!n) return;
+    var n = $("aiz-ping"); if (!n) return;
     var p = st.ping;
     n.className = "ltr " + (p == null ? "off-c" : p < 0 ? "bad-c" : p <= 150 ? "on-c" : p <= 400 ? "mid-c" : "bad-c");
     n.textContent = p == null ? "…" : p < 0 ? "—" : p + " ms";
@@ -894,7 +894,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
     for (var k = 0; k < cs.length; k++) { if (cs[k].className !== cl) cs[k].className = cl; if (cs[k].textContent !== tx) cs[k].textContent = tx; }
   }
   function tick() {
-    var n = $("jx-cd"); if (!n || !M || !M.hasTime) return;
+    var n = $("aiz-cd"); if (!n || !M || !M.hasTime) return;
     var ms = M.exp * 1000 - Date.now();
     if (ms <= 0) { n.textContent = tr("به پایان رسیده", "Ended"); return; }
     var d = Math.floor(ms / 86400000), h = Math.floor(ms % 86400000 / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
@@ -1094,16 +1094,16 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
       case "diag": e.preventDefault(); diagnose(true, b); break;
       case "reload": e.preventDefault(); b.setAttribute("disabled", ""); b.classList.add("spin"); b.classList.add("busy"); setTimeout(function () { location.reload(); }, 250); break;
       case "theme": e.preventDefault(); switchTheme(b); break;
-      case "lang": e.preventDefault(); st.lang = st.lang === "fa" ? "en" : "fa"; S.set("jx-lang", st.lang); renderAll(false); setPing(); diagnose(false); break;
+      case "lang": e.preventDefault(); st.lang = st.lang === "fa" ? "en" : "fa"; S.set("aiz-lang", st.lang); renderAll(false); setPing(); diagnose(false); break;
       case "op": e.preventDefault();
-        var ov = jxOp(b.getAttribute("data-v")).k; if (ov === st.op) break; st.op = ov; S.set("jx-op", ov);
-        var cl = $("jx-cfgs"); if (cl) cl.innerHTML = AizenCfgList(M, st.op);
+        var ov = aizOp(b.getAttribute("data-v")).k; if (ov === st.op) break; st.op = ov; S.set("aiz-op", ov);
+        var cl = $("aiz-cfgs"); if (cl) cl.innerHTML = AizenCfgList(M, st.op);
         var obs = document.querySelectorAll('[data-a="op"]'); for (var z = 0; z < obs.length; z++) { var zon = obs[z].getAttribute("data-v") === ov; obs[z].classList.toggle("on", zon); obs[z].setAttribute("aria-checked", zon ? "true" : "false"); }
-        setPing(); if (ov !== "all") toast(tr("کانفیگ‌های مناسب " + jxOp(ov).fa + " اومدن بالا", "Best configs for " + jxOp(ov).en + " moved to the top"));
+        setPing(); if (ov !== "all") toast(tr("کانفیگ‌های مناسب " + aizOp(ov).fa + " اومدن بالا", "Best configs for " + aizOp(ov).en + " moved to the top"));
         break;
       case "tab": e.preventDefault();
         var v = b.getAttribute("data-v"); if (!v || v === st.tab) break; st.tab = v;
-        var box = $("jx-apps"); if (box) box.innerHTML = AizenApps(M, st.tab, fa());
+        var box = $("aiz-apps"); if (box) box.innerHTML = AizenApps(M, st.tab, fa());
         var tabs = document.querySelectorAll('[data-a="tab"]');
         var sg = b.parentNode; if (sg && sg.style && sg.style.setProperty) sg.style.setProperty("--k", String(Math.max(0, M.plats.indexOf(v))));
         for (var k = 0; k < tabs.length; k++) { var on = tabs[k].getAttribute("data-v") === v; tabs[k].classList.toggle("on", on); tabs[k].setAttribute("aria-selected", on ? "true" : "false"); }
@@ -1152,7 +1152,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
     try { renderAll(animate); return true; }
     catch (e1) {
       CARE.errors++;
-      try { S.set("jx-theme", "dark"); S.set("jx-lang", "fa"); st.theme = "dark"; st.lang = "fa"; renderAll(false); CARE.healed++; return true; }   /* heal: reset prefs, render again */
+      try { S.set("aiz-theme", "dark"); S.set("aiz-lang", "fa"); st.theme = "dark"; st.lang = "fa"; renderAll(false); CARE.healed++; return true; }   /* heal: reset prefs, render again */
       catch (e2) { CARE.errors++; try { console.warn("[aizen] render failed: " + (e2 && e2.message)); } catch (x) {} safeMode(); return false; }
     }
   }
@@ -1179,10 +1179,10 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
       var online = navigator.onLine !== false;
       add(online ? "ok" : "bad", tr("اینترنت دستگاه", "Device internet"), online ? tr("وصل", "Connected") : tr("قطع است؛ اینترنت را روشن کن", "Offline; turn on your internet"));
       /* 6. storage (auto-clean bad values) */
-      var okS = true; try { localStorage.setItem("jx-t", "1"); okS = localStorage.getItem("jx-t") === "1"; localStorage.removeItem("jx-t"); } catch (e) { okS = false; }
-      var th = S.get("jx-theme"), lg = S.get("jx-lang"), fixedS = false;
-      if (th && th !== "dark" && th !== "light") { S.set("jx-theme", "dark"); fixedS = true; }
-      if (lg && lg !== "fa" && lg !== "en") { S.set("jx-lang", "fa"); fixedS = true; }
+      var okS = true; try { localStorage.setItem("aiz-t", "1"); okS = localStorage.getItem("aiz-t") === "1"; localStorage.removeItem("aiz-t"); } catch (e) { okS = false; }
+      var th = S.get("aiz-theme"), lg = S.get("aiz-lang"), fixedS = false;
+      if (th && th !== "dark" && th !== "light") { S.set("aiz-theme", "dark"); fixedS = true; }
+      if (lg && lg !== "fa" && lg !== "en") { S.set("aiz-lang", "fa"); fixedS = true; }
       if (fixedS) CARE.healed++;
       add(okS ? "ok" : "warn", tr("تنظیمات صفحه", "Page settings"), !okS ? tr("ذخیره نمی‌شود (حالت خصوصی مرورگر)", "Not saved (private browsing)") : fixedS ? tr("تنظیمات خراب پاک شد", "Corrupt settings cleaned") : tr("سالم", "Healthy"));
       /* 7. clipboard */
@@ -1219,7 +1219,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
     });
   }
   function term(c) {
-    var t = $("jx-term"); if (!t || !t.appendChild) return;
+    var t = $("aiz-term"); if (!t || !t.appendChild) return;
     var p = document.createElement("p"), i = document.createElement("i"); i.textContent = "›"; p.appendChild(i);
     var w = document.createElement("span"); w.className = c.s; w.textContent = "[" + (c.s === "ok" ? " ok " : c.s === "warn" ? "warn" : c.s === "bad" ? "fail" : " .. ") + "] "; p.appendChild(w);
     var tx = document.createElement("span"); tx.className = "msg"; tx.textContent = c.t + (c.d ? " · " + c.d : ""); p.appendChild(tx);
@@ -1229,14 +1229,14 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
   function botSet(list) {
     var bad = 0, warn = 0;
     list.forEach(function (c) { if (c.s === "bad") bad++; else if (c.s === "warn") warn++; });
-    var av = $("jx-bav"), s = $("jx-bot-s"), t = $("jx-bot-t");
+    var av = $("aiz-bav"), s = $("aiz-bot-s"), t = $("aiz-bot-t");
     if (av) av.className = "bav" + (bad ? " bad" : warn ? " warn" : "");
     if (s) s.textContent = bad ? bad + tr(" مشکل نیاز به توجه دارد", " issue(s) need attention") : warn ? warn + tr(" هشدار · بقیه سالم", " warning(s) · rest healthy") : tr("همه‌چیز سالم است", "Everything is healthy") + (CARE.healed ? tr(" · " + CARE.healed + " مورد رفع شد", " · " + CARE.healed + " fixed") : "");
     if (t) t.textContent = new Date().toTimeString().slice(0, 5);
   }
   function diagnose(show, btn) {
     if (CARE.busy) return; CARE.busy = true;
-    var av = $("jx-bav"); if (av) av.className = "bav run";
+    var av = $("aiz-bav"); if (av) av.className = "bav run";
     if (btn) btn.classList.add("busy");
     var box = null
     if (show) openSheet(tr("پشتیبان هوشمند · عیب‌یابی", "Smart support · diagnosis"), function (b) { box = document.createElement("div"); box.className = "chk"; b.appendChild(box); });
@@ -1260,14 +1260,14 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
   /* smoothness watchdog: measure real frame rate once, switch to light mode on slow phones */
   function fpsProbe() {
     if (!window.requestAnimationFrame || document.hidden) return;
-    if (S.get("jx-lite") === "1") { root.classList.add("lite"); return; }
+    if (S.get("aiz-lite") === "1") { root.classList.add("lite"); return; }
     try {   /* weak phones / data saver: light mode from the very first frame (no stutter while measuring) */
       var nv = navigator, cn = nv.connection || {};
       if (cn.saveData || (nv.deviceMemory && nv.deviceMemory <= 2) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 2)) { root.classList.add("lite"); return; }
     } catch (x) {}
     var n = 0, t0 = 0, f = function (t) { if (!t0) t0 = t; n++; if (t - t0 < 1500) requestAnimationFrame(f); else {
       CARE.fps = Math.round(n * 1000 / (t - t0));
-      if (CARE.fps < 32) { root.classList.add("lite"); S.set("jx-lite", "1"); CARE.healed++; term({ s: "warn", t: tr("حالت سبک", "Light mode"), d: CARE.fps + " fps" }); }
+      if (CARE.fps < 32) { root.classList.add("lite"); S.set("aiz-lite", "1"); CARE.healed++; term({ s: "warn", t: tr("حالت سبک", "Light mode"), d: CARE.fps + " fps" }); }
     } };
     requestAnimationFrame(f);
   }
