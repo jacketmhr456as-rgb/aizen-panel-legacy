@@ -8,11 +8,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#050507">
 <meta name="color-scheme" content="dark light">
-<title>Super JinX</title>
+<title>__AIZEN_BRAND__</title>
 <style>
-@font-face{font-family:"Vazirmatn";src:url("/jinx-fonts/Vazirmatn-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Vazirmatn";src:url("/jinx-fonts/Vazirmatn-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:"Vazirmatn";src:url("/jinx-fonts/Vazirmatn-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Vazirmatn";src:url("/assets/fonts/Vazirmatn-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Vazirmatn";src:url("/assets/fonts/Vazirmatn-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Vazirmatn";src:url("/assets/fonts/Vazirmatn-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 :root{--a:#8b7cf6;--a2:#c4b5fd;--c:#5eead4;--gold:#e9c987;--gold2:#b8925a;--tg:#2aabee;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--info:#60a5fa;--off:#94a3b8;--e:cubic-bezier(.22,.9,.24,1);--sp:cubic-bezier(.34,1.56,.64,1)}
 [data-theme=dark]{--bg:#050507;--dev:#0a0a10;--s1:rgba(255,255,255,.03);--s2:rgba(255,255,255,.05);--s3:rgba(255,255,255,.085);--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);--t1:#f6f4ee;--t2:#a9a7b6;--t3:#6d6b7d;--glow:1}
 [data-theme=light]{--bg:#efece4;--dev:#fbfaf6;--s1:rgba(30,24,10,.03);--s2:rgba(30,24,10,.05);--s3:rgba(30,24,10,.08);--line:rgba(30,24,10,.08);--line2:rgba(30,24,10,.15);--t1:#16140f;--t2:#5d5a52;--t3:#8f8b80;--glow:.45;--gold:#a57a33;--gold2:#7d5a22}
@@ -511,7 +511,7 @@ function JinxModel(D, o) {
     for (i = 0; i < m.routes.length; i++) if (m.routes[i] === "direct" && m.nets[i] === "HU") return i;
     for (i = 0; i < m.routes.length; i++) if (m.routes[i] === "direct") return i;
     return m.links.length ? 0 : -1; })();
-  var NAME = cfg.brand || "Super JinX", E = encodeURIComponent, b64 = "";
+  var NAME = cfg.brand || "AIZEN", E = encodeURIComponent, b64 = "";
   try { b64 = btoa(m.sub); } catch (x) {}
   m.name = NAME;
   m.apps = {
@@ -577,14 +577,14 @@ function cfgName(r) { r = String(r || ""); var p = r.split(" \u2726 "); if (p.le
 /* ---------- v7 texts on top of the base texts ---------- */
 function JinxText(fa) {
   var b = JinxTextBase(fa), x = fa ? {
-    pass: "JINX PASS", access: "دسترسی اختصاصی", holder: "صاحب اشتراک", serial: "شماره‌ی پاس", left2: "باقی‌مانده", exp2: "انقضا", cd: "زمان",
+    pass: "AIZEN PASS", access: "دسترسی اختصاصی", holder: "صاحب اشتراک", serial: "شماره‌ی پاس", left2: "باقی‌مانده", exp2: "انقضا", cd: "زمان",
     reactor: "هسته‌ی مصرف", dataRing: "حجم", timeRing: "زمان", ofTotal: "از", telemetry: "وضعیت زنده",
     portal: "عضویت در کانال", portalD: "سرورهای جدید، اطلاعیه‌ها و پشتیبانی", portalGo: "ورود به کانال",
     dPass: "پاس", dCfg: "کانفیگ", dApps: "برنامه", dCare: "پشتیبان", care: "JinX Care", careSub: "ربات پشتیبان خودکار",
     sig: "طراحی و ساخت اختصاصی", tapCopy: "برای کپی بزن", freq: "فرکانس‌ها",
     rt: { relay: "رله ایران", cdn: "CDN", direct: "مستقیم", frag: "فرگمنت", reality: "ریالیتی", other: "کانفیگ" }
   } : {
-    pass: "JINX PASS", access: "Private access", holder: "Pass holder", serial: "Pass no.", left2: "Remaining", exp2: "Expires", cd: "Time",
+    pass: "AIZEN PASS", access: "Private access", holder: "Pass holder", serial: "Pass no.", left2: "Remaining", exp2: "Expires", cd: "Time",
     reactor: "Usage core", dataRing: "Data", timeRing: "Time", ofTotal: "of", telemetry: "Live status",
     portal: "Join our channel", portalD: "New servers, announcements and support", portalGo: "Open channel",
     dPass: "Pass", dCfg: "Configs", dApps: "Apps", dCare: "Care", care: "JinX Care", careSub: "Automatic support bot",
@@ -738,14 +738,14 @@ function JinxRender(D, o) {
 }
 
 /* =====================================================================================
-   Super JinX · premium subscription page  (v7 · JinX Pass · self-healing)
+   AIZEN · subscription page (based on Super JinX)  (v7 · JinX Pass · self-healing)
    Edit JINX_CONFIG to change brand / channel / platforms later.
    ===================================================================================== */
 var JINX_CONFIG = {
-  brand: "Super JinX",
-  brandFa: "جینکس",
-  channel: "https://t.me/Super_Jinx",
-  channelHandle: "@Super_Jinx",
+  brand: "__AIZEN_BRAND__",
+  brandFa: "__AIZEN_BRAND_FA__",
+  channel: "__AIZEN_CHANNEL__",          /* start.sh fills these from AIZEN_BRAND / AIZEN_BRAND_FA / AIZEN_CHANNEL */
+  channelHandle: "__AIZEN_CHANNEL_HANDLE__",
   updateHours: 6,                        /* keep equal to SUB_UPDATE_INTERVAL in start.sh */
   platforms: ["android", "ios", "windows"]
 };
@@ -923,7 +923,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
     if (DEMO) { st.ping = 74; st.pings = [82, 77, 79, 74, 76, 73, 75, 74]; setPing(); drawSpark(); if (cb) cb(); return; }
     var best = Infinity, n = 0;
     var once = function () {
-      probe("/jinx-api/health", 4000).then(function (r) {
+      probe("/assets/ping", 4000).then(function (r) {
         if (r.ok) { lastHealth = r; if (r.ms < best) best = r.ms; st.pings.push(Math.max(1, Math.round(r.ms))); if (st.pings.length > 24) st.pings.shift(); drawSpark(); }
         if (++n < 3) { setTimeout(once, 200); return; }
         st.ping = isFinite(best) ? Math.max(1, Math.round(best)) : -1; setPing();
@@ -1051,9 +1051,9 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
       var img = new Image(); img.alt = "QR"; img.decoding = "async";
       var retried = false;
       img.onerror = function () {
-        if (!retried) { retried = true; setTimeout(function () { img.src = "/jinx-api/qr?r=1&d=" + encodeURIComponent(text); }, 600); return; }   /* self-heal: one retry */
+        if (!retried) { retried = true; setTimeout(function () { img.src = "/assets/qr?r=1&d=" + encodeURIComponent(text); }, 600); return; }   /* self-heal: one retry */
         w.innerHTML = ""; var p = document.createElement("p"); p.textContent = tr("کد QR فقط روی سرور ساخته می‌شود", "QR is generated on the server"); w.appendChild(p); };
-      img.src = "/jinx-api/qr?d=" + encodeURIComponent(text);
+      img.src = "/assets/qr?d=" + encodeURIComponent(text);
       w.appendChild(img);
     });
   }
@@ -1145,7 +1145,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
       row.appendChild(bt); box.appendChild(row);
     });
     var ch = document.createElement("a"); ch.className = "b full pri"; ch.href = JINX_CONFIG.channel; ch.target = "_blank"; ch.rel = "noopener noreferrer"; ch.textContent = tr("عضویت در کانال", "Join our channel");
-    ch.style.marginTop = "10px"; box.appendChild(ch);
+    ch.style.marginTop = "10px"; if (JINX_CONFIG.channel) box.appendChild(ch);
     app.appendChild(box);
   }
   function boot(animate) {
@@ -1211,7 +1211,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
         if (!DEMO && lastHealth && lastHealth.date) { var sd = Date.parse(lastHealth.date); if (isFinite(sd)) skew = Math.abs(Date.now() - sd) / 1000; }
         add(skew > 90 ? "bad" : "ok", tr("ساعت دستگاه", "Device clock"), skew > 90 ? tr("ساعت گوشی دقیق نیست؛ روی خودکار بگذار", "Clock is off; set it to automatic") : tr("دقیق", "Accurate"));
         if (DEMO) { add("ok", tr("سرویس QR", "QR service"), tr("پیش‌نمایش", "Preview")); finish(out); return; }
-        probe("/jinx-api/qr?d=jinx", 4000).then(function (r) {
+        probe("/assets/qr?d=jinx", 4000).then(function (r) {
           add(r.ok ? "ok" : "warn", tr("سرویس QR", "QR service"), r.ok ? tr("سالم", "Healthy") : tr("در دسترس نیست؛ از کپی استفاده کن", "Unavailable; use copy"));
           finish(out);
         });

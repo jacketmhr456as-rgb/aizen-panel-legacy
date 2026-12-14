@@ -1,9 +1,11 @@
-/* ⚡ Super JinX dashboard helper
+/* ⚡ AIZEN dashboard helper (based on Super JinX)
    1) first visit opens in Persian; language menu still works and is remembered
    2) adds "تغییر نام کاربری و رمز عبور" to the panel's main menu (☰), styled with the panel's own theme
       (same classes, same icon set, same dialog look, light & dark). Asks for the CURRENT username + password,
       then sets a NEW username + password. Any password works, you stay logged in. */
 (function () {
+  // AIZEN: the panel lives on a secret path (nginx puts it in window.AIZEN_PANEL)
+  var AZP = (typeof window.AIZEN_PANEL === "string" && /^\/[A-Za-z0-9\/_-]+\/$/.test(window.AIZEN_PANEL)) ? window.AIZEN_PANEL : "/";
   var LNG = "i18nextLng";
   try { if (!localStorage.getItem(LNG)) localStorage.setItem(LNG, "fa"); } catch (e) {}
   function lang() { try { return (localStorage.getItem(LNG) || "fa").slice(0, 2); } catch (e) { return "fa"; } }
@@ -683,7 +685,7 @@
     return f;
   }
   // 🌐 reseller panel address: this panel's own domain, another domain of this service, or one you type
-  function agentUrl(dom) { return (dom ? "https://" + dom : location.origin) + "/agent/"; }
+  function agentUrl(dom) { return (dom ? "https://" + dom : location.origin) + AZP + "agent/"; }
   function cleanDom(v) { v = String(v || "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").split(/[\/?#]/)[0].replace(/:\d+$/, "").replace(/\.$/, ""); return v; }
   function domOk(v) { return !v || /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(v); }
   function domField(id, cur, doms, onchange) {
@@ -790,7 +792,7 @@
     }
     function credText(u, p, dom) {
       var url = agentUrl(dom);
-      return L4("پنل نمایندگی Super JinX\n", "Super JinX reseller panel\n", "Панель реселлера Super JinX\n", "Super JinX 代理面板\n") + rt("panelUrl") + ": " + url + "\n" + rt("name") + ": " + u + (p ? "\n" + rt("pass") + ": " + p : "");
+      return L4("پنل نمایندگی AIZEN\n", "AIZEN reseller panel\n", "Панель реселлера AIZEN\n", "AIZEN 代理面板\n") + rt("panelUrl") + ": " + url + "\n" + rt("name") + ": " + u + (p ? "\n" + rt("pass") + ": " + p : "");
     }
     function load(done) {
       if (!list.length) { f.body.innerHTML = '<div class="jr-empty"><span class="jr-sp"></span> ' + H(rt("loading")) + '</div>'; }
@@ -920,7 +922,7 @@
           '<div class="jc-kv"><div><span>' + H(rt("users")) + '</span><b class="jr-ltr">' + (m ? m : "∞") + '</b></div><div><span>' + H(rt("volume")) + '</span><b class="jr-ltr">' + (q ? H(gbTxt(q * GBY)) : "∞") + '</b></div>' +
           '<div><span>' + H(rt("expire")) + '</span><b>' + H(d > 0 ? d + " " + C.dayW : rt("never")) + '</b></div></div><div class="jc-url"><span>' + H(rt("panelUrl")) + '</span><b class="jr-ltr"></b></div></div>';
         prev.querySelector(".jc-tag").textContent = C.pk[st.pk]; prev.querySelector(".jc-nm").textContent = tt || v || C.newP; prev.querySelector(".jc-un").textContent = v ? "@" + v : "@username";
-        prev.querySelector(".jc-url b").textContent = fdom.host() + "/agent/";
+        prev.querySelector(".jc-url b").textContent = fdom.host() + AZP + "agent/";
         save.disabled = !!e; save.title = e && e[1] ? e[1] : "";
         if (e && e[1] && /[mqdo]/.test(e[0])) f.msg(e[1]); else if (f.q(".jp-m.e")) f.msg("");
       }
@@ -1452,18 +1454,18 @@
   function openDonate() {
     if (donGo) return; donGo = true;
     try { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); } catch (x) {}
-    var url = "/donate/", go = function () { location.assign(url); }, done = false, t = setTimeout(function () { if (!done) { done = true; go(); } }, 1500);
-    (window.__jinxFetch || fetch)("/donate/", { cache: "no-store", credentials: "same-origin" }).then(function (r) {
+    var url = AZP + "donate/", go = function () { location.assign(url); }, done = false, t = setTimeout(function () { if (!done) { done = true; go(); } }, 1500);
+    (window.__jinxFetch || fetch)(AZP + "donate/", { cache: "no-store", credentials: "same-origin" }).then(function (r) {
       if (done) return; done = true; clearTimeout(t);
       if (!r.ok) url = "/jinx-api/donate-page";   // main address failed -> same page from the backup address (never an error page)
       go();
     }, function () { if (!done) { done = true; clearTimeout(t); go(); } });
   }
   window.jinxDonate = openDonate;
-  function fixDonate() { var as = document.querySelectorAll('a[href*="#donation"]'); for (var i = 0; i < as.length; i++) if (DON_RE.test(as[i].getAttribute("href") || "")) { as[i].setAttribute("href", location.origin + "/donate/"); as[i].removeAttribute("target"); } }
+  function fixDonate() { var as = document.querySelectorAll('a[href*="#donation"]'); for (var i = 0; i < as.length; i++) if (DON_RE.test(as[i].getAttribute("href") || "")) { as[i].setAttribute("href", location.origin + AZP + "donate/"); as[i].removeAttribute("target"); } }
 
   // 🔗 GitHub link of the panel -> Super JinX GitHub (backup for nginx)
-  var GH = "https://github.com/x4gpanell", GH_OLD = /^https?:\/\/(www\.)?github\.com\/gozargah(\/marzban)?\/?$/i;
+  var GH = (typeof window.AIZEN_REPO === "string" && /^https:\/\/github\.com\//.test(window.AIZEN_REPO)) ? window.AIZEN_REPO : "https://github.com/x4gpanell", GH_OLD = /^https?:\/\/(www\.)?github\.com\/gozargah(\/marzban)?\/?$/i;
   var ghShadowDone = false, ghLastScan = 0;
   function fixLinks() {
     var as = document.querySelectorAll('a[href*="github.com"]');
@@ -1521,7 +1523,7 @@
   function donLabel() { return L4("حمایت مالی", "Donate", "Поддержать", "赞助"); }
   function donBtn() {
     var tw = document.createElement("span"); tw.className = "jgh jgh-solo"; var dl = donLabel();
-    tw.innerHTML = '<a class="jgh-d" href="/donate/" aria-label="' + dl + '" title="' + dl + '">' + HEART_SVG + '<span>' + dl + '</span></a>';
+    tw.innerHTML = '<a class="jgh-d" href="' + AZP + 'donate/" aria-label="' + dl + '" title="' + dl + '">' + HEART_SVG + '<span>' + dl + '</span></a>';
     tw.querySelector(".jgh-d").addEventListener("click", function (e) { if (e.button === 0 && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openDonate(); } });
     return tw;
   }
@@ -1636,13 +1638,13 @@
   var HEART = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="m8 14.25.345.666a.75.75 0 0 1-.69 0l-.008-.004-.018-.01a7.152 7.152 0 0 1-.31-.17 22.055 22.055 0 0 1-3.434-2.414C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.045 5.231-3.885 6.818a22.066 22.066 0 0 1-3.744 2.584l-.018.01-.006.003h-.002Z"/></svg>';
   var btn = null;
   function make() {
-    var a = document.createElement("a"); a.id = "jinx-donfix"; a.href = "/donate/";
+    var a = document.createElement("a"); a.id = "jinx-donfix"; a.href = AZP + "donate/";
     a.innerHTML = HEART + "<span></span>";
     a.addEventListener("click", function (e) {
       if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();
       if (typeof window.jinxDonate === "function") { try { window.jinxDonate(); return; } catch (x) {} }
-      location.assign("/donate/");
+      location.assign(AZP + "donate/");
     });
     return a;
   }

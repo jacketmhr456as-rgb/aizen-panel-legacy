@@ -15,7 +15,7 @@ DONCFG_FILES = ("/opt/jinx/donate-config.js", "/opt/jinx/donate-config.golden.js
 DON_FALLBACK = ('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 '<title>حمایت مالی</title><body style="font-family:Tahoma,sans-serif;background:#1a202c;color:#e2e8f0;text-align:center;padding:40px 16px">'
                 '<h2>💎 حمایت مالی</h2><p>صفحه در حال بازسازی است، چند ثانیه دیگر دوباره باز کنید.</p>'
-                '<p><a style="color:#9f7aea" href="/donate/">دوباره</a> · <a style="color:#9f7aea" href="/dashboard/">بازگشت به پنل</a></p></body></html>').encode()
+                '<p><a style="color:#9f7aea" href="/donate/">دوباره</a> · <a style="color:#9f7aea" href="javascript:history.back()">بازگشت</a></p></body></html>').encode()
 sys.path.insert(0, "/code")
 
 try:
@@ -27,6 +27,7 @@ from app.db import GetDB
 from app.db.models import Admin
 
 PANEL = "http://127.0.0.1:8000"
+DASH = ((__import__("os").environ.get("DASHBOARD_PATH") or "/dashboard/").rstrip("/") + "/")
 SYSTEM = "jinx-system"
 USER_RE = re.compile(r"^[A-Za-z0-9_.@-]{3,32}$")
 DOMAIN_RE = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
@@ -571,7 +572,9 @@ MSG = {"disabled": "پنل نمایندگی شما غیرفعال است. با �
        "expired": "اعتبار پنل نمایندگی شما به پایان رسیده است. برای تمدید با مدیر تماس بگیرید.",
        "max_users": "سقف تعداد کاربران پنل نمایندگی شما پر شده است ({n} کاربر).",
        "unlimited": "در پنل نمایندگی، ساخت کاربر با حجم نامحدود مجاز نیست. حجم کاربر را مشخص کنید.",
-       "quota": "حجم باقی‌مانده‌ی پنل نمایندگی شما کافی نیست. باقی‌مانده: {left}"}
+       "quota": "حجم باقی‌مانده‌ی پنل نمایندگی شما کافی نیست. باقی‌مانده: {left}",
+       "bulk": "در پنل نمایندگی، کاربران منقضی را یکی‌یکی حذف کنید.",
+       "next_plan": "در پنل نمایندگی با سقف حجم، «پلن بعدی» مجاز نیست. بعد از اتمام، کاربر را ویرایش یا شارژ کنید."}
 
 def gb(b):
     v = b / GB
@@ -662,6 +665,9 @@ def gate_check(method, path, auth, body):
     st = rs_state(m)
     if st != "active" and method != "GET":
         return 403, MSG[st]
+    # bulk "delete expired users" would drop users without charging their traffic -> one by one only
+    if method == "DELETE" and path == "/api/users/expired" and m["quota"]:
+        return 403, MSG["bulk"]
     if not (path == "/api/user" and method == "POST") and not (re.match(r"^/api/user/[^/]+$", path) and method == "PUT"):
         return None
     try:
@@ -670,6 +676,9 @@ def gate_check(method, path, auth, body):
         return None                                   # let the panel answer with its own validation error
     if not isinstance(data, dict):
         return None
+    # a "next plan" would give a fresh data limit later without passing this gate
+    if m["quota"] and isinstance(data.get("next_plan"), dict) and data["next_plan"]:
+        return 403, MSG["next_plan"]
     with GetDB() as db:
         a = db.query(Admin).filter(Admin.username == name).first()
         if a is None:
@@ -704,7 +713,7 @@ def gate_after(method, path, auth, status):
 
 def burn_before(method, path, auth):
     """remember the used traffic of a user that a limited reseller deletes / resets"""
-    if not ((method == "DELETE" and re.match(r"^/api/user/[^/]+$", path)) or (method == "POST" and re.match(r"^/api/user/[^/]+/reset$", path))):
+    if not ((method == "DELETE" and re.match(r"^/api/user/[^/]+$", path)) or (method == "POST" and re.match(r"^/api/user/[^/]+/(reset|active-next)$", path))):
         return None
     r = reseller_of(auth)
     if not r or not r[1]["quota"]:
@@ -928,6 +937,13 @@ class H(BaseHTTPRequestHandler):
                 return self.static_page(DON_FILES, "text/html; charset=utf-8", DON_FALLBACK)
             if method == "GET" and p.endswith("/donate-config.js"):
                 return self.static_page(DONCFG_FILES, "application/javascript; charset=utf-8", b"/* donate config missing */")
+            if method == "GET" and p.endswith("/healthz"):
+                # deploy healthcheck: 200 only when the real panel answers (never shows what the panel is)
+                try:
+                    ok = urllib.request.urlopen(PANEL + DASH, timeout=5).status == 200
+                except Exception:
+                    ok = False
+                return self.send(200 if ok else 503, {"status": "ok" if ok else "starting"})
             if method == "GET" and p.endswith("/health"):
                 return self.send(200, {"ok": True})
             if method == "GET" and p.endswith("/qr"):

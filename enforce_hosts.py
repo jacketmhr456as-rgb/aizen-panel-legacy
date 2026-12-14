@@ -7,9 +7,9 @@
 import json, os, time, urllib.error, urllib.request, urllib.parse
 
 API = "http://127.0.0.1:8000"
-LOCKED_TAG = json.load(open("/opt/locked_inbound.json"))["tag"]
-LOCKED_REMARK = "جینکس | 𝗝𝗶𝗻𝗫"                    # every config name starts with this
-OLD_REMARKS = ("جینکس | 𝙎𝙪𝙥𝙚𝙧 𝗝𝗶𝗻𝗫",)               # names of the previous version -> renamed automatically
+LOCKED_TAG = (os.environ.get("AIZEN_TAG") or "").strip() or json.load(open("/opt/locked_inbound.json"))["tag"]
+LOCKED_REMARK = (os.environ.get("AIZEN_BRAND") or "AIZEN").strip()[:24] or "AIZEN"   # every config name starts with this
+OLD_REMARKS = tuple(r for r in ("جینکس | 𝗝𝗶𝗻𝗫", "جینکس | 𝙎𝙪𝙥𝙚𝙧 𝗝𝗶𝗻𝗫", "AIZEN") if r != LOCKED_REMARK)   # older names -> renamed automatically
 DOMAIN = os.environ.get("PANEL_DOMAIN") or os.environ.get("RAILWAY_PUBLIC_DOMAIN", "")
 CF_HOST = os.environ.get("CF_TUNNEL_HOSTNAME", "") if os.environ.get("CF_TUNNEL_TOKEN") else ""
 def _list(name, default=""):
@@ -28,17 +28,14 @@ FRAG = os.environ.get("JINX_FRAGMENT", "10-20,10-20,tlshello").strip()   # "" di
 # 🔐 secret path /cdn/<random id> + ?ed=2560 early data: exactly the SuperJinX config style
 #    (vless://...@<app>.up.railway.app:443?type=ws&security=tls&path=/cdn/<id>?ed=2560&alpn=http/1.1&fp=ios)
 import re as _re
-def _ws_base():
-    b = (os.environ.get("JINX_WS_BASE") or "").strip()
-    if not _re.fullmatch(r"/cdn/[A-Za-z0-9-]{8,64}", b):
-        try:
-            b = "/cdn/" + open("/var/lib/marzban/jinx_path").read().strip()
-        except Exception:
-            b = ""
-    return b if _re.fullmatch(r"/cdn/[A-Za-z0-9-]{8,64}", b) else "/cdn/jinx"
-WSB = _ws_base()
-PATHS = {LOCKED_TAG: WSB + "?ed=2560", "VLESS WS": WSB + "/v?ed=2560", "VMESS WS": WSB + "/m?ed=2560",
-         "TROJAN WS": WSB + "/t?ed=2560", "VLESS HTTPUPGRADE": WSB + "/u?ed=2560", "VLESS XHTTP": WSB + "/x", "VLESS XHTTP SU": WSB + "/s"}
+def _P(k, default):
+    v = (os.environ.get("AIZEN_P_" + k) or "").strip()
+    return v if _re.fullmatch(r"/[A-Za-z0-9/_-]{3,120}", v) else default
+WSB = _P("CORE", "/cdn/jinx")
+_PX = {k: _P(k, WSB + "/" + k.lower()) for k in ("V", "M", "T", "U", "X", "S")}
+# WS / HTTPUpgrade keep ?ed=2560 (0-RTT early data = one round trip less on every new connection)
+PATHS = {LOCKED_TAG: WSB + "?ed=2560", "VLESS WS": _PX["V"] + "?ed=2560", "VMESS WS": _PX["M"] + "?ed=2560",
+         "TROJAN WS": _PX["T"] + "?ed=2560", "VLESS HTTPUPGRADE": _PX["U"] + "?ed=2560", "VLESS XHTTP": _PX["X"], "VLESS XHTTP SU": _PX["S"]}
 # paths of v12 and before: hosts that still have them are ours too and get moved to the new path
 OLD_PATHS = {LOCKED_TAG: "/panel-ws", "VLESS WS": "/vless", "VMESS WS": "/vmess", "TROJAN WS": "/trojan",
              "VLESS HTTPUPGRADE": "/vhu", "VLESS XHTTP": "/vxh", "VLESS XHTTP SU": ""}
@@ -49,16 +46,30 @@ try:
     TCP_PORT = int(os.environ.get("RAILWAY_TCP_PROXY_PORT") or 0)
 except ValueError:
     TCP_PORT = 0
+# 🖥 VPS mode: everything (TLS configs, Reality, panel) shares ONE public port; certificate may be self-signed
+VPS = os.environ.get("AIZEN_MODE") == "vps"
+try:
+    PUB_PORT = int(os.environ.get("AIZEN_PUBLIC_PORT") or 443)
+except ValueError:
+    PUB_PORT = 443
+CDN = VPS and os.environ.get("AIZEN_CDN") == "1"
+SELF_SIGNED = VPS and os.environ.get("AIZEN_TLS_SELF") == "1" and not CDN
+# no trusted certificate (VPS port other than 443, no CDN): new Xray clients refuse such TLS, so only Reality is published
+if VPS:
+    TCP_DOMAIN = (os.environ.get("AIZEN_PUBLIC_IP") or os.environ.get("PANEL_DOMAIN") or "").strip()
+    TCP_PORT = PUB_PORT
 REALITY_SNI = (os.environ.get("JINX_REALITY_SNI") or "www.speedtest.net").strip()
 if TCP_DOMAIN and TCP_PORT and os.environ.get("JINX_REALITY", "1") != "0":
     PATHS[REALITY_TAG] = ""
-PROTO = {REALITY_TAG: "Reality", LOCKED_TAG: "JinX Core", "VLESS WS": "VLESS", "VMESS WS": "VMess", "TROJAN WS": "Trojan", "VLESS HTTPUPGRADE": "HTTPUpgrade", "VLESS XHTTP": "XHTTP", "VLESS XHTTP SU": "XHTTP"}
+PROTO = {REALITY_TAG: "Reality", LOCKED_TAG: "Core", "VLESS WS": "VLESS", "VMESS WS": "VMess", "TROJAN WS": "Trojan", "VLESS HTTPUPGRADE": "HTTPUpgrade", "VLESS XHTTP": "XHTTP", "VLESS XHTTP SU": "XHTTP"}
 # route names (each config gets its own name; the apps still pick the fastest one with their ping test)
 R_RELAY, R_CDN_IP, R_CDN = "🚀 Turbo Iran", "🌩 Cloud Storm", "☁️ Cloud Shield"
 # Railway region of this service (works in all 4; Amsterdam = lowest ping from Iran)
-_REG = (os.environ.get("RAILWAY_REPLICA_REGION") or os.environ.get("JINX_REGION") or "europe-west4").lower()
-REGION = ("🇺🇸 Virginia" if "us-east" in _REG else "🇺🇸 California" if "us-west" in _REG else
-          "🇸🇬 Singapore" if "asia" in _REG or "southeast" in _REG else "🇳🇱 Amsterdam")
+_REG = (os.environ.get("AIZEN_REGION") or os.environ.get("RAILWAY_REPLICA_REGION") or os.environ.get("JINX_REGION") or "").lower()
+REGION = (os.environ.get("AIZEN_REGION_LABEL") or "").strip()[:24] or (
+    "🇺🇸 Virginia" if "us-east" in _REG else "🇺🇸 California" if "us-west" in _REG else
+    "🇸🇬 Singapore" if "asia" in _REG or "southeast" in _REG else "🇳🇱 Amsterdam" if "europe" in _REG or "ams" in _REG else
+    "🇩🇪 Frankfurt" if "fra" in _REG else "🌍")
 # two fragment profiles: strong (SNI-filtered operators) and light (almost no speed cost)
 FRAG_LIGHT = os.environ.get("JINX_FRAGMENT_LIGHT", "100-200,1-3,tlshello").strip()
 # ⚡ 12 direct methods, each one different (transport x TLS fingerprint x ALPN x fragment) -> one of them always flies
@@ -106,6 +117,9 @@ def name(route, tag):
 
 def base(path, address=None, sni=None, port=443, frag="", alpn="http/1.1", remark=LOCKED_REMARK, fp="chrome", mux=False):
     sni = sni or DOMAIN
+    own = VPS and sni == DOMAIN and (address or sni) in (DOMAIN, os.environ.get("AIZEN_PUBLIC_IP") or DOMAIN)
+    if own:
+        port = PUB_PORT          # straight to this VPS: its one public port
     return {"remark": remark, "path": path, "address": address or sni, "port": port, "sni": sni, "host": sni,
             "security": "tls", "alpn": "http/1.1" if SAFE_PLAIN else alpn, "fingerprint": "chrome" if SAFE_FP else fp,
             "allowinsecure": False, "is_disabled": False, "mux_enable": bool(mux and MUX_ON and not SAFE_PLAIN),
@@ -120,6 +134,13 @@ def reality_hosts():
     return out
 
 def wanted(tag):
+    w = _wanted(tag)
+    if SELF_SIGNED and tag != REALITY_TAG and w:
+        h = dict(w[0]); h["is_disabled"] = True       # one switched-off host: no broken TLS link in any subscription
+        return [h]
+    return w
+
+def _wanted(tag):
     """All routes for one inbound, best first (MCI / Irancell / TCI / Rightel each have a winner)."""
     if tag == REALITY_TAG:
         return reality_hosts() if REALITY_TAG in PATHS else []

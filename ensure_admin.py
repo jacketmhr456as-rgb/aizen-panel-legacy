@@ -1,12 +1,25 @@
-# Super JinX admin manager (runs on every start)
-#  - first install (no panel admin yet): creates  admin / admin
+# AIZEN admin manager (runs on every start)
+#  - first install (no panel admin yet): creates "admin" with a RANDOM password (never admin/admin on a public address)
+#    the password is printed once in the deploy log and kept in /var/lib/marzban/aizen_admin.txt (0600)
 #  - after that it NEVER touches your admin: a username/password changed from the panel menu stays forever
-#  - forgot it? set RESET_ADMIN_PASSWORD=1 in Railway + redeploy -> login is back to admin / admin
+#  - forgot it? set RESET_ADMIN_PASSWORD=1 + redeploy -> a NEW random password (printed in the log), then remove the variable
 #  - creates a hidden internal admin for the support bots (random password, rotated every start)
 import json, os, secrets, sys
 from datetime import datetime, timezone
 sys.path.insert(0, "/code")
-ADMIN, DEFAULT_PW = "admin", "admin"
+ADMIN = "admin"
+PW_FILE = "/var/lib/marzban/aizen_admin.txt"
+def new_pw():
+    return secrets.token_urlsafe(12)
+def save_pw(user, pw):
+    try:
+        tmp = PW_FILE + ".tmp"
+        with open(tmp, "w") as f:
+            f.write(f"username: {user}\npassword: {pw}\n(change it from the panel menu, then delete this file)\n")
+        os.chmod(tmp, 0o600); os.replace(tmp, PW_FILE)
+    except Exception as e:
+        print(f"[admin] WARNING: could not save the password file: {e}", flush=True)
+SHOW = []
 SYSTEM = "jinx-system"
 CRED = "/run/jinx/system.json"
 RESET = os.environ.get("RESET_ADMIN_PASSWORD", "").strip().lower() in ("1", "true", "yes", "on")
@@ -49,8 +62,10 @@ with GetDB() as db:
         msg = "[admin] WARNING: reseller data unreadable -> admin roles left exactly as they are this start"
     elif not owners:
         if db.query(Admin).filter(Admin.username == ADMIN).first() is None:
-            db.add(Admin(username=ADMIN, hashed_password=pwd.hash(DEFAULT_PW), is_sudo=True))
-            msg = "[admin] first install: login is admin / admin"
+            pw0 = new_pw()
+            db.add(Admin(username=ADMIN, hashed_password=pwd.hash(pw0), is_sudo=True))
+            SHOW.append((ADMIN, pw0))
+            msg = "[admin] first install: admin created with a random password"
         else:                                                                  # 'admin' is a reseller's name
             msg = "[admin] WARNING: only reseller admins exist and one is named 'admin'; rename it to recover"
     elif RESET:
@@ -58,8 +73,10 @@ with GetDB() as db:
         taken = any(x.username == ADMIN and x is not a for x in panel_admins)   # 'admin' used by a reseller
         if not taken:
             a.username = ADMIN
-        set_pw(a, DEFAULT_PW)
-        msg = (f"[admin] RESET_ADMIN_PASSWORD -> login is back to {a.username} / admin (remove the variable now)")
+        pw0 = new_pw()
+        set_pw(a, pw0)
+        SHOW.append((a.username, pw0))
+        msg = f"[admin] RESET_ADMIN_PASSWORD -> new random password for {a.username} (remove the variable now)"
     else:
         if not sudo:
             owners[0].is_sudo = True
@@ -72,6 +89,12 @@ with GetDB() as db:
         set_pw(s, sys_pw)
     db.commit()
     print(msg, flush=True)
+for _u, _p in SHOW:
+    save_pw(_u, _p)
+    print("[admin] ==================================================", flush=True)
+    print(f"[admin]  panel login   username: {_u}   password: {_p}", flush=True)
+    print("[admin]  (also saved in /var/lib/marzban/aizen_admin.txt)", flush=True)
+    print("[admin] ==================================================", flush=True)
 
 os.makedirs("/run/jinx", exist_ok=True)
 _tmp = CRED + ".tmp"

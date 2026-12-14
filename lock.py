@@ -41,41 +41,42 @@ def inbound(tag, port, net, settings):
                                     "sockopt": {"tcpKeepAliveIdle": 30, "tcpKeepAliveInterval": 15}}, **settings),
             "sniffing": {"enabled": True, "destOverride": ["http", "tls", "quic"], "routeOnly": True}}
 
-# 🔐 secret config path: /cdn/<random id> (start.sh makes it once and keeps it in the Volume)
-def ws_base():
-    b = (os.environ.get("JINX_WS_BASE") or "").strip()
-    if not re.fullmatch(r"/cdn/[A-Za-z0-9-]{8,64}", b):
-        try:
-            b = "/cdn/" + open("/var/lib/marzban/jinx_path").read().strip()
-        except Exception:
-            b = ""
-    return b if re.fullmatch(r"/cdn/[A-Za-z0-9-]{8,64}", b) else "/cdn/jinx"
-B = ws_base()
-SUB = {"VLESS WS": "/v", "VMESS WS": "/m", "TROJAN WS": "/t"}
+# 🔐 per-install config paths (aizen_paths.py makes them once and keeps them in the Volume)
+def P(k, default):
+    v = (os.environ.get("AIZEN_P_" + k) or "").strip()
+    return v if re.fullmatch(r"/[A-Za-z0-9/_-]{3,120}", v) else default
+B = P("CORE", "/cdn/jinx")
+PX = {k: P(k, B + "/" + k.lower()) for k in ("V", "M", "T", "U", "X", "S")}
+SUB = {"VLESS WS": PX["V"], "VMESS WS": PX["M"], "TROJAN WS": PX["T"]}
+locked["tag"] = (os.environ.get("AIZEN_TAG") or locked["tag"]).strip() or locked["tag"]
 locked["streamSettings"]["wsSettings"]["path"] = B
 for _i in base.get("inbounds", []):
     _ws = (_i.get("streamSettings") or {}).get("wsSettings")
     if isinstance(_ws, dict) and _i.get("tag") in SUB:
-        _ws["path"] = B + SUB[_i["tag"]]
-print(f"[lock] secret config path ready ({B[:9]}…)", flush=True)
+        _ws["path"] = SUB[_i["tag"]]
+print("[lock] config paths ready", flush=True)
 
 ver = xray_version()
 extra = []
 if os.environ.get("JINX_FAST", "1") != "0":
     # HTTPUpgrade: same path as WS through Railway/Cloudflare, but lighter (no WS framing) -> faster
     if ver >= (1, 8, 9) and marzban_knows("httpupgrade"):
-        extra.append(inbound("VLESS HTTPUPGRADE", 2005, "httpupgrade", {"httpupgradeSettings": {"path": B + "/u"}}))
+        extra.append(inbound("VLESS HTTPUPGRADE", 2005, "httpupgrade", {"httpupgradeSettings": {"path": PX["U"]}}))
     # XHTTP (or the older SplitHTTP): plain HTTP requests, passes any CDN, very stable on strict operators.
     #   Same recipe as the Vodiwalker panel (runs on Railway): TWO XHTTP configs, each with its own fixed mode
     #     packet-up  = many short uploads + one download stream (passes every web edge, best on strict operators)
     #     stream-up  = one long upload + one download stream (fewer requests = higher speed)
     #   ON by default (JINX_XHTTP=0 turns it off; its 2 names then move to HTTPUpgrade automatically).
     XH = os.environ.get("JINX_XHTTP", "1") != "0"
+    # random padding on every XHTTP request/response: sizes look like ordinary web requests, not fixed-size proxy chunks
+    XPAD = (os.environ.get("AIZEN_XPADDING") or "100-1000").strip()
+    if not re.fullmatch(r"\d{1,5}-\d{1,5}", XPAD):
+        XPAD = "100-1000"
     if XH and ver >= (24, 11, 0) and marzban_knows("xhttp"):
-        extra.append(inbound("VLESS XHTTP", 2006, "xhttp", {"xhttpSettings": {"path": B + "/x", "mode": "packet-up"}}))
-        extra.append(inbound("VLESS XHTTP SU", 2007, "xhttp", {"xhttpSettings": {"path": B + "/s", "mode": "stream-up"}}))
+        extra.append(inbound("VLESS XHTTP", 2006, "xhttp", {"xhttpSettings": {"path": PX["X"], "mode": "packet-up", "xPaddingBytes": XPAD}}))
+        extra.append(inbound("VLESS XHTTP SU", 2007, "xhttp", {"xhttpSettings": {"path": PX["S"], "mode": "stream-up", "xPaddingBytes": XPAD}}))
     elif XH and ver >= (1, 8, 16) and marzban_knows("splithttp"):
-        extra.append(inbound("VLESS XHTTP", 2006, "splithttp", {"splithttpSettings": {"path": B + "/x"}}))   # older Xray: packet style only
+        extra.append(inbound("VLESS XHTTP", 2006, "splithttp", {"splithttpSettings": {"path": PX["X"]}}))   # older Xray: packet style only
 
 # 🛰 VLESS REALITY on a Railway TCP Proxy (optional): raw TCP, no web edge in between -> the lowest overhead.
 #    Only when you turn on Settings > Networking > TCP Proxy for this service (Railway then sets these variables).
@@ -96,24 +97,28 @@ def reality_keys():
     k = {"private": m.group(1), "sid": os.urandom(4).hex()}
     tmpk = kf + ".tmp"; json.dump(k, open(tmpk, "w")); os.chmod(tmpk, 0o600); os.replace(tmpk, kf)   # same key forever = configs never break
     return k
+VPS = os.environ.get("AIZEN_MODE") == "vps"
 try:
     _rp = int(os.environ.get("RAILWAY_TCP_APPLICATION_PORT") or 0)
 except ValueError:
     _rp = 0
+if VPS:
+    _rp = 2010          # VPS mode: nginx stream sends the Reality SNI here from the one public port (with PROXY protocol)
 if _rp and os.environ.get("JINX_REALITY", "1") != "0":
     if _rp in (8080, 8000, 8090, 2001, 2002, 2003, 2004, 2005, 2006, 2007) or not 1024 <= _rp <= 65535:
         print(f"[lock] TCP Proxy port {_rp} is already used inside -> set the TCP Proxy port to 2010 (Reality skipped)", flush=True)
     elif ver >= (1, 8, 0) and marzban_knows("reality"):
         try:
             k = reality_keys(); sni = (os.environ.get("JINX_REALITY_SNI") or "www.speedtest.net").strip()
-            extra.append({"tag": REALITY_TAG, "listen": "0.0.0.0", "port": _rp, "protocol": "vless",
+            extra.append({"tag": REALITY_TAG, "listen": "127.0.0.1" if VPS else "0.0.0.0", "port": _rp, "protocol": "vless",
                           "settings": {"clients": [], "decryption": "none"},
                           "streamSettings": {"network": "tcp", "security": "reality",
                                              "realitySettings": {"show": False, "dest": sni + ":443", "xver": 0, "serverNames": [sni],
                                                                  "privateKey": k["private"], "shortIds": [k["sid"]]},
-                                             "sockopt": {"tcpFastOpen": True, "tcpKeepAliveIdle": 30, "tcpKeepAliveInterval": 15}},
+                                             "sockopt": dict({"tcpFastOpen": True, "tcpKeepAliveIdle": 30, "tcpKeepAliveInterval": 15},
+                                                             **({"acceptProxyProtocol": True} if VPS else {}))},
                           "sniffing": {"enabled": True, "destOverride": ["http", "tls", "quic"], "routeOnly": True}})
-            print(f"[lock] Reality on TCP Proxy port {_rp} (sni {sni})", flush=True)
+            print(f"[lock] Reality on {'the public VPS port' if VPS else f'TCP Proxy port {_rp}'} (sni {sni})", flush=True)
         except Exception as e:
             print(f"[lock] Reality skipped: {e}", flush=True)
 
@@ -177,6 +182,22 @@ if os.environ.get("JINX_ADBLOCK", "1") != "0" and geosite_has("category-ads-all"
     print("[lock] ad blocker on (geosite:category-ads-all)", flush=True)
 else:
     print("[lock] ad blocker off (no ads list in this image, or JINX_ADBLOCK=0)", flush=True)
+
+# 🇮🇷 Iranian sites are never opened from this server (AIZEN_BLOCK_IR=0 turns it off):
+#    they block foreign IPs anyway, and a foreign server talking to Iranian sites for an Iranian user
+#    is exactly the pattern that gets a server noticed. The user's app should open those sites directly.
+if os.environ.get("AIZEN_BLOCK_IR", "1") != "0":
+    rules = base.setdefault("routing", {}).setdefault("rules", [])
+    ir = {"type": "field", "ip": ["geoip:ir"], "outboundTag": "BLOCK"}
+    if ir not in rules:
+        rules.insert(0, ir)
+    if geosite_has("category-ir"):
+        irs = {"type": "field", "domain": ["geosite:category-ir", "regexp:\\.ir$"], "outboundTag": "BLOCK"}
+    else:
+        irs = {"type": "field", "domain": ["regexp:\\.ir$"], "outboundTag": "BLOCK"}
+    if irs not in rules:
+        rules.insert(0, irs)
+    print("[lock] Iranian destinations blocked on this server (AIZEN_BLOCK_IR=0 to allow)", flush=True)
 
 # order = order in the subscription: lightest / steadiest first (the locked inbound always stays first)
 _RANK = {locked["tag"]: 0, "VLESS REALITY": 1, "VLESS HTTPUPGRADE": 2, "VLESS XHTTP": 3, "VLESS XHTTP SU": 4, "VLESS WS": 5, "TROJAN WS": 6, "VMESS WS": 7}
@@ -242,6 +263,9 @@ def drop_inbound(tag):
 def drop_adblock(cfg):
     r = cfg.get("routing") or {}
     r["rules"] = [x for x in r.get("rules") or [] if "geosite:category-ads-all" not in (x.get("domain") or [])]
+def drop_ir(cfg):
+    r = cfg.get("routing") or {}
+    r["rules"] = [x for x in r.get("rules") or [] if "geoip:ir" not in (x.get("ip") or []) and "regexp:\\.ir$" not in (x.get("domain") or [])]
 def drop_sockopt(key):
     def f(cfg):
         for so in all_sockopts(cfg): so.pop(key, None)
@@ -258,7 +282,7 @@ else:
     print(f"[lock] WARNING: xray refused the config: {why}", flush=True)
     import copy
     EXTRAS = [("Reality", drop_inbound("VLESS REALITY")), ("XHTTP", lambda c: (drop_inbound("VLESS XHTTP")(c), drop_inbound("VLESS XHTTP SU")(c))),
-              ("HTTPUpgrade", drop_inbound("VLESS HTTPUPGRADE")), ("ad blocker", drop_adblock),
+              ("HTTPUpgrade", drop_inbound("VLESS HTTPUPGRADE")), ("ad blocker", drop_adblock), ("Iran block", drop_ir),
               ("BBR", drop_sockopt("tcpcongestion")), ("TCP Fast Open", drop_sockopt("tcpFastOpen")),
               ("WS heartbeat", drop_heartbeat)]
     def without(labels):

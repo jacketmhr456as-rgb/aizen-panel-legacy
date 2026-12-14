@@ -13,6 +13,7 @@
 import os, signal, socket, subprocess, time, json, urllib.request, urllib.parse
 
 API = "http://127.0.0.1:8000"
+DASH = (os.environ.get("DASHBOARD_PATH") or "/dashboard/").rstrip("/") + "/"
 TG_TOKEN, TG_CHAT = os.environ.get("DOCTOR_TG_TOKEN"), os.environ.get("DOCTOR_TG_CHAT")
 PORTS = {"nginx": 8080, "panel": 8000}
 WS_PATHS, HTTP_ONLY = {}, set()
@@ -36,7 +37,7 @@ def log(msg):
     if TG_TOKEN and TG_CHAT:
         try:
             urllib.request.urlopen(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
-                urllib.parse.urlencode({"chat_id": TG_CHAT, "text": "⚡ Super JinX\n" + msg}).encode(), timeout=8)
+                urllib.parse.urlencode({"chat_id": TG_CHAT, "text": "⚡ " + (os.environ.get("AIZEN_BRAND") or "AIZEN") + "\n" + msg}).encode(), timeout=8)
         except Exception:
             pass
 
@@ -241,7 +242,7 @@ while True:
     if os.path.exists(DON_G):
         don_heal()
     # panel
-    if http_ok(API + "/dashboard/"):
+    if http_ok(API + DASH):
         panel_fail = 0
     else:
         panel_fail += 1

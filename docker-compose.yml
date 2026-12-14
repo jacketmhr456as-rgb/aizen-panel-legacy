@@ -1,0 +1,32 @@
+# AIZEN with Docker. Easiest: run install.sh, it writes .env and picks the right mode for you.
+#
+#  VPS mode (a bare server, ONE open port, default 443):
+#     AIZEN_MODE=vps AIZEN_PUBLIC_PORT=443 docker compose up -d --build
+#     TLS, Reality, configs and the panel all live on that one port. No domain needed (an sslip.io name is made from the IP).
+#  edge mode (something in front already gives HTTPS, e.g. boxd's web edge, Cloudflare tunnel, Caddy on the host):
+#     AIZEN_MODE=edge PANEL_DOMAIN=your.domain AIZEN_PUBLIC_PORT=8080 docker compose up -d --build
+services:
+  aizen:
+    build: .
+    image: aizen-panel:local
+    container_name: aizen
+    restart: always
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AIZEN_MODE: ${AIZEN_MODE:-vps}
+      AIZEN_PUBLIC_PORT: ${AIZEN_PUBLIC_PORT:-443}
+      PANEL_DOMAIN: ${PANEL_DOMAIN:-}
+    ports:
+      # vps: the public port maps to itself; edge: the public port maps to nginx's 8080
+      - "${AIZEN_BIND:-0.0.0.0}:${AIZEN_PUBLIC_PORT:-443}:${AIZEN_INNER_PORT:-443}"
+    volumes:
+      - aizen-data:/var/lib/marzban
+    ulimits:
+      nofile: { soft: 65535, hard: 65535 }
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+volumes:
+  aizen-data:
