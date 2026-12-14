@@ -3,16 +3,16 @@
 #   - a secret panel path + a cookie key (without the cookie the panel, its API and its assets do not exist: decoy 404)
 #   - a random subscription path
 #   - which decoy website this install shows (so two installs never share the same fingerprint)
-# Old Super JinX volumes (jinx_path / existing database) keep their config paths, subscription path and inbound tag,
+# Old AIZEN volumes (aizen_path / existing database) keep their config paths, subscription path and inbound tag,
 # so every config already given to users keeps working. Only the panel moves to a secret path.
-# Prints shell "export" lines for start.sh and writes /run/jinx/aizen.json for the Python helpers.
+# Prints shell "export" lines for start.sh and writes /run/aizen/aizen.json for the Python helpers.
 import json, os, re, secrets, shlex, sys, uuid
 
 D = os.environ.get("AIZEN_DATA_DIR", "/var/lib/marzban")
 F = D + "/aizen.json"
-RUN_DIR = os.environ.get("AIZEN_RUN_DIR", "/run/jinx")
+RUN_DIR = os.environ.get("AIZEN_RUN_DIR", "/run/aizen")
 RUN = RUN_DIR + "/aizen.json"
-LEGACY_TAG = "جینکس | 𝙎𝙪𝙥𝙚𝙧 𝗝𝗶𝗻𝗫"
+LEGACY_TAG = "آیزن | 𝗔𝗜𝗭𝗘𝗡"
 NEW_TAG = "AIZEN CORE"
 SITES = 4
 PATH_RE = re.compile(r"^/[A-Za-z0-9/_-]{3,120}$")
@@ -25,7 +25,7 @@ def h(n):
 def fresh():
     legacy_id = ""
     try:
-        legacy_id = re.sub(r"[^A-Za-z0-9-]", "", open(D + "/jinx_path").read())
+        legacy_id = re.sub(r"[^A-Za-z0-9-]", "", open(D + "/aizen_path").read())
     except Exception:
         pass
     legacy = bool(legacy_id) or os.path.exists(D + "/db.sqlite3")
@@ -37,7 +37,7 @@ def fresh():
         "site": secrets.randbelow(SITES),
     }
     if legacy:
-        b = "/cdn/" + (legacy_id if 8 <= len(legacy_id) <= 64 else "jinx")
+        b = "/cdn/" + (legacy_id if 8 <= len(legacy_id) <= 64 else "aizen")
         cfg.update(legacy=True, sub="sub", tag=LEGACY_TAG,
                    core=b, v=b + "/v", m=b + "/m", t=b + "/t", u=b + "/u", x=b + "/x", s=b + "/s")
     else:

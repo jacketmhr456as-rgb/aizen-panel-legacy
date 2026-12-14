@@ -97,9 +97,9 @@ TMP="$(mktemp)"
   [ -n "$DOMAIN" ] && echo "PANEL_DOMAIN=$DOMAIN"
   [ -n "$BRAND" ] && echo "AIZEN_BRAND=$BRAND"
   [ -n "$CHANNEL" ] && echo "AIZEN_CHANNEL=$CHANNEL"
-  [ -n "$REALITY_SNI" ] && echo "JINX_REALITY_SNI=$REALITY_SNI"
+  [ -n "$REALITY_SNI" ] && echo "AIZEN_REALITY_SNI=$REALITY_SNI"
   # keep any extra settings the user added by hand
-  [ -f "$DIR/.env" ] && grep -vE '^(AIZEN_MODE|AIZEN_PUBLIC_PORT|AIZEN_INNER_PORT|PANEL_DOMAIN|AIZEN_BRAND|AIZEN_CHANNEL|JINX_REALITY_SNI)=' "$DIR/.env" || true
+  [ -f "$DIR/.env" ] && grep -vE '^(AIZEN_MODE|AIZEN_PUBLIC_PORT|AIZEN_INNER_PORT|PANEL_DOMAIN|AIZEN_BRAND|AIZEN_CHANNEL|AIZEN_REALITY_SNI)=' "$DIR/.env" || true
 } > "$TMP"
 $SUDO install -m 600 "$TMP" "$DIR/.env"; rm -f "$TMP"
 

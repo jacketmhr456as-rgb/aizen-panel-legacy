@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-echo "=== AIZEN | Marzban behind a real-looking website (based on Super JinX) ==="
+echo "=== AIZEN | Marzban behind a real-looking website (based on AIZEN) ==="
 # more open connections for nginx + Xray (many users / many tabs at once), never fatal
 ulimit -n 65535 2>/dev/null || ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
 
@@ -13,7 +13,7 @@ export XRAY_JSON=/var/lib/marzban/xray_config.json
 export SQLALCHEMY_DATABASE_URL=sqlite:////var/lib/marzban/db.sqlite3
 export JWT_ACCESS_TOKEN_EXPIRE_MINUTES="${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-43200}"
 export DOCS=False
-export CUSTOM_TEMPLATES_DIRECTORY=/opt/jinx/templates/
+export CUSTOM_TEMPLATES_DIRECTORY=/opt/aizen/templates/
 export SUBSCRIPTION_PAGE_TEMPLATE=subscription/index.html
 export AIZEN_BRAND="${AIZEN_BRAND:-AIZEN}"
 export AIZEN_BRAND_FA="${AIZEN_BRAND_FA:-آیزن}"
@@ -28,8 +28,8 @@ export USE_CUSTOM_JSON_FOR_V2RAYN="${USE_CUSTOM_JSON_FOR_V2RAYN:-False}"
 export USE_CUSTOM_JSON_FOR_STREISAND="${USE_CUSTOM_JSON_FOR_STREISAND:-False}"
 export USE_CUSTOM_JSON_FOR_HAPP="${USE_CUSTOM_JSON_FOR_HAPP:-False}"
 
-mkdir -p /var/lib/marzban /run/jinx /opt/aizen/site
-chmod 700 /run/jinx 2>/dev/null || true
+mkdir -p /var/lib/marzban /run/aizen /opt/aizen/site
+chmod 700 /run/aizen 2>/dev/null || true
 
 # 🔐 per-install identity: config paths, secret panel path + cookie key, subscription path, decoy website
 if ! eval "$(python /opt/aizen_paths.py)"; then
@@ -37,8 +37,8 @@ if ! eval "$(python /opt/aizen_paths.py)"; then
 fi
 export DASHBOARD_PATH="${AIZEN_PANEL}/"
 export XRAY_SUBSCRIPTION_PATH="$AIZEN_SUB"
-export JINX_WS_BASE="$AIZEN_P_CORE"          # kept for older helper code
-[ "$AIZEN_LEGACY" = "1" ] && echo "[aizen] existing Super JinX data found: config paths, subscription links and users are kept"
+export AIZEN_WS_BASE="$AIZEN_P_CORE"          # kept for older helper code
+[ "$AIZEN_LEGACY" = "1" ] && echo "[aizen] existing AIZEN data found: config paths, subscription links and users are kept"
 
 # 🖥 where this runs
 #   edge (default): a platform gives HTTPS in front of port 8080 (Railway, boxd's web edge, Cloudflare tunnel, Caddy on the host...)
@@ -157,10 +157,10 @@ if ch and not ch.startswith("https://"):
 handle = (os.environ.get("AIZEN_CHANNEL_HANDLE") or ("@" + ch.rstrip("/").rsplit("/", 1)[-1] if "t.me/" in ch else "")).strip()
 rep = {"__AIZEN_BRAND__": js(os.environ.get("AIZEN_BRAND", "AIZEN")), "__AIZEN_BRAND_FA__": js(os.environ.get("AIZEN_BRAND_FA", "")),
        "__AIZEN_CHANNEL__": js(ch), "__AIZEN_CHANNEL_HANDLE__": js(handle)}
-src = open("/opt/jinx/sub.tpl.html", encoding="utf-8").read()
+src = open("/opt/aizen/sub.tpl.html", encoding="utf-8").read()
 for k, v in rep.items():
     src = src.replace(k, v.replace("<", "\\u003c"))
-for dst in ("/opt/jinx/templates/subscription/index.html", "/opt/jinx/sub.golden.html"):
+for dst in ("/opt/aizen/templates/subscription/index.html", "/opt/aizen/sub.golden.html"):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     tmp = dst + ".tmp"; open(tmp, "w", encoding="utf-8").write(src); os.replace(tmp, dst)
 print("[start] subscription page ready")
@@ -169,7 +169,7 @@ PY
 # nginx config rendered from the template (every start, so it always matches Xray and the identity)
 python - <<'PY'
 import os, re
-t = open("/opt/jinx/nginx.conf.tpl", encoding="utf-8").read()
+t = open("/opt/aizen/nginx.conf.tpl", encoding="utf-8").read()
 brand = re.sub(r"[^A-Za-z0-9 ._-]", "", os.environ.get("AIZEN_BRAND", "AIZEN"))[:32] or "AIZEN"
 repo = os.environ.get("AIZEN_REPO", "")
 if not re.fullmatch(r"https://github\.com/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?", repo):
@@ -185,25 +185,25 @@ if left:
     raise SystemExit(f"[start] nginx template has unknown placeholders: {left}")
 open("/etc/nginx/conf.d/marzban.conf", "w", encoding="utf-8").write(t)
 PY
-# old Super JinX v12 paths: only open on an upgraded legacy install (JINX_OLD_PATHS=0 closes them)
+# old AIZEN v12 paths: only open on an upgraded legacy install (AIZEN_OLD_PATHS=0 closes them)
 OLD_DEFAULT=0; [ "$AIZEN_LEGACY" = "1" ] && OLD_DEFAULT=1
-if [ "${JINX_OLD_PATHS:-$OLD_DEFAULT}" = "1" ]; then
-  cat > /etc/nginx/jinx-old.inc <<NGX
+if [ "${AIZEN_OLD_PATHS:-$OLD_DEFAULT}" = "1" ]; then
+  cat > /etc/nginx/aizen-old.inc <<NGX
 location = /panel-ws { rewrite ^ ${AIZEN_P_CORE} break; proxy_pass http://127.0.0.1:2004; include /etc/nginx/ws.inc; }
 location = /vless    { rewrite ^ ${AIZEN_P_V} break; proxy_pass http://127.0.0.1:2001; include /etc/nginx/ws.inc; }
 location = /vmess    { rewrite ^ ${AIZEN_P_M} break; proxy_pass http://127.0.0.1:2002; include /etc/nginx/ws.inc; }
 location = /trojan   { rewrite ^ ${AIZEN_P_T} break; proxy_pass http://127.0.0.1:2003; include /etc/nginx/ws.inc; }
 location = /vhu      { rewrite ^ ${AIZEN_P_U} break; proxy_pass http://127.0.0.1:2005; include /etc/nginx/ws.inc; }
 NGX
-  echo "[start] old v12 config paths open (JINX_OLD_PATHS=0 closes them)"
+  echo "[start] old v12 config paths open (AIZEN_OLD_PATHS=0 closes them)"
 else
-  : > /etc/nginx/jinx-old.inc
+  : > /etc/nginx/aizen-old.inc
 fi
 if [ -n "$PORT" ] && [ "$PORT" != "8080" ] && [ "$PORT" -ge 1 ] 2>/dev/null && [ "$PORT" -le 65535 ] 2>/dev/null; then
-  echo "listen ${PORT} reuseport;" > /etc/nginx/jinx-port.inc
+  echo "listen ${PORT} reuseport;" > /etc/nginx/aizen-port.inc
   echo "[start] PORT=$PORT -> nginx listens on 8080 and $PORT"
 else
-  : > /etc/nginx/jinx-port.inc
+  : > /etc/nginx/aizen-port.inc
 fi
 if [ "$AIZEN_MODE" = "vps" ]; then
   # plain http on the public port (no TLS): ONLY the subscription, its page helpers and the website. Never the panel.
@@ -219,14 +219,14 @@ server {
   error_page 500 502 503 504 /__aizen_50x.html;
   location = /__aizen_50x.html { internal; root /opt/aizen/site; }
   location ^~ /${AIZEN_SUB}/ { proxy_pass http://127.0.0.1:8000; proxy_set_header Host \$host; proxy_hide_header Server; proxy_intercept_errors on; add_header Cache-Control "no-store" always; add_header Referrer-Policy same-origin always; }
-  location = /assets/ping { if (\$aizen_helper = 0) { return 404; } proxy_pass http://127.0.0.1:8090/jinx-api/health; }
-  location = /assets/qr   { if (\$aizen_helper = 0) { return 404; } proxy_pass http://127.0.0.1:8090/jinx-api/qr\$is_args\$args; }
-  location ^~ /assets/fonts/ { if (\$aizen_helper = 0) { return 404; } alias /opt/jinx/fonts/; }
+  location = /assets/ping { if (\$aizen_helper = 0) { return 404; } proxy_pass http://127.0.0.1:8090/aizen-api/health; }
+  location = /assets/qr   { if (\$aizen_helper = 0) { return 404; } proxy_pass http://127.0.0.1:8090/aizen-api/qr\$is_args\$args; }
+  location ^~ /assets/fonts/ { if (\$aizen_helper = 0) { return 404; } alias /opt/aizen/fonts/; }
   location / { root /opt/aizen/site; try_files \$uri \$uri/index.html =404; }
 }
 NGX
-  RSNI="$(printf '%s' "${JINX_REALITY_SNI:-www.speedtest.net}" | tr -cd 'A-Za-z0-9.-')"
-  RMAP=""; [ "${JINX_REALITY:-1}" != "0" ] && RMAP="    \"~:${RSNI//./\\.}\$\" 127.0.0.1:2010;"
+  RSNI="$(printf '%s' "${AIZEN_REALITY_SNI:-www.speedtest.net}" | tr -cd 'A-Za-z0-9.-')"
+  RMAP=""; [ "${AIZEN_REALITY:-1}" != "0" ] && RMAP="    \"~:${RSNI//./\\.}\$\" 127.0.0.1:2010;"
   # one public port: TLS is NOT opened here, nginx only reads the name the client asks for (SNI) and passes the bytes on
   cat > /etc/nginx/aizen-stream.conf <<NGX
 stream {
@@ -255,7 +255,7 @@ NGX
       }
     }"; fi
   mkdir -p /var/lib/marzban/caddy
-  cat > /run/jinx/Caddyfile <<CAD
+  cat > /run/aizen/Caddyfile <<CAD
 {
   admin off
   skip_install_trust
@@ -315,7 +315,7 @@ map \$http_upgrade \$conn_up { default upgrade; '' close; }
 map "\$cookie_aizen_k:\$http_x_aizen_key" \$aizen_auth { default 0; "~^${AIZEN_KEY}:" 1; "~:${AIZEN_KEY}\$" 1; }
 server {
   listen 8080 reuseport default_server;
-  include /etc/nginx/jinx-port.inc;
+  include /etc/nginx/aizen-port.inc;
   server_tokens off;
   absolute_redirect off;
   location = /healthz { access_log off; default_type text/plain; return 200 "ok"; }
@@ -333,9 +333,9 @@ nginx
 
 if [ "$AIZEN_MODE" = "vps" ]; then
   if command -v caddy >/dev/null 2>&1; then
-    caddy fmt --overwrite /run/jinx/Caddyfile >/dev/null 2>&1 || true
+    caddy fmt --overwrite /run/aizen/Caddyfile >/dev/null 2>&1 || true
     ( set +e; while true; do
-        caddy run --config /run/jinx/Caddyfile --adapter caddyfile 2>&1 | grep -v '"level":"info"' | sed -u 's/^/[tls] /'
+        caddy run --config /run/aizen/Caddyfile --adapter caddyfile 2>&1 | grep -v '"level":"info"' | sed -u 's/^/[tls] /'
         echo "[tls] restarting in 3s"; sleep 3
       done ) &
     [ "$AIZEN_TLS_SELF" = "1" ] || echo "[tls] getting a certificate for $PANEL_DOMAIN on port 443 (first time takes ~30s)"
@@ -370,7 +370,7 @@ if ! python /opt/ensure_admin.py; then
     # brand-new install only: a random one-time password from the environment (never admin/admin)
     P0="$(python -c 'import secrets; print(secrets.token_urlsafe(12))')"
     export SUDO_USERNAME=admin SUDO_PASSWORD="$P0"
-    echo '{"username": "admin", "password": "'"$P0"'"}' > /run/jinx/system.json; chmod 600 /run/jinx/system.json
+    echo '{"username": "admin", "password": "'"$P0"'"}' > /run/aizen/system.json; chmod 600 /run/aizen/system.json
     echo "[admin] WARNING: admin manager failed on a fresh install -> login: admin / $P0"
   else
     echo "[admin] WARNING: admin manager failed; existing admins are unchanged, log in with your own password"
@@ -381,7 +381,7 @@ fi
 python - <<'PY' || echo "[start] latency-test templates skipped"
 import json, os
 T = "http://cp.cloudflare.com/"
-src, dst = "/code/app/templates/singbox/default.json", "/opt/jinx/templates/singbox/default.json"
+src, dst = "/code/app/templates/singbox/default.json", "/opt/aizen/templates/singbox/default.json"
 if os.path.exists(src) and (os.environ.get("SINGBOX_SUBSCRIPTION_TEMPLATE") or "singbox/default.json") == "singbox/default.json":
     c = json.load(open(src, encoding="utf-8"))
     n = 0
@@ -392,7 +392,7 @@ if os.path.exists(src) and (os.environ.get("SINGBOX_SUBSCRIPTION_TEMPLATE") or "
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         json.dump(c, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 for name in ("clash/default.yml", "clash/settings.yml"):
-    s_, d_ = "/code/app/templates/" + name, "/opt/jinx/templates/" + name
+    s_, d_ = "/code/app/templates/" + name, "/opt/aizen/templates/" + name
     if os.path.exists(s_):
         t = open(s_, encoding="utf-8").read()
         t2 = t.replace("https://www.gstatic.com/generate_204", T).replace("http://www.gstatic.com/generate_204", T)
@@ -402,11 +402,11 @@ PY
 
 python main.py &
 MAIN=$!
-echo "$MAIN" > /run/jinx/marzban.pid
+echo "$MAIN" > /run/aizen/marzban.pid
 trap 'kill -TERM $MAIN 2>/dev/null; wait $MAIN; exit 0' TERM INT
 
 # helpers restart themselves if they ever stop; the panel keeps running no matter what
-( set +e; while true; do python /opt/jinx_api.py; echo "[account] restarting in 2s"; sleep 2; done ) &
+( set +e; while true; do python /opt/aizen_api.py; echo "[account] restarting in 2s"; sleep 2; done ) &
 ( set +e; while true; do python /opt/enforce_hosts.py; echo "[guard] restarting in 5s"; sleep 5; done ) &
 ( set +e; while true; do python /opt/doctor.py; echo "[doctor] restarting in 5s"; sleep 5; done ) &
 

@@ -153,3 +153,7 @@ All variables are optional. See [`variables.env`](variables.env) for the full li
 ## License
 
 Built on open-source components; each keeps its own license.
+
+## Credits
+
+Maintained by Jack Bass ([@jacketmhr456as-rgb](https://github.com/jacketmhr456as-rgb)). Started as a fork of [x4gpanell/MarzbanUpdate](https://github.com/x4gpanell/MarzbanUpdate) and runs [Marzban](https://github.com/Gozargah/Marzban) (AGPL-3.0) underneath.

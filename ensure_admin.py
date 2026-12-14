@@ -20,8 +20,8 @@ def save_pw(user, pw):
     except Exception as e:
         print(f"[admin] WARNING: could not save the password file: {e}", flush=True)
 SHOW = []
-SYSTEM = "jinx-system"
-CRED = "/run/jinx/system.json"
+SYSTEM = "aizen-system"
+CRED = "/run/aizen/system.json"
 RESET = os.environ.get("RESET_ADMIN_PASSWORD", "").strip().lower() in ("1", "true", "yes", "on")
 
 from passlib.context import CryptContext
@@ -38,7 +38,7 @@ def set_pw(a, password):
 RESELLERS = set()                                   # reseller panels are never promoted / reset
 STORE_BROKEN = False                                # reseller file exists but can't be read -> touch no roles at all
 _seen = False
-for _p in ("/var/lib/marzban/jinx_resellers.json", "/var/lib/marzban/jinx_resellers.json.bak"):
+for _p in ("/var/lib/marzban/aizen_resellers.json", "/var/lib/marzban/aizen_resellers.json.bak"):
     if not os.path.exists(_p):
         continue
     _seen = True
@@ -96,7 +96,7 @@ for _u, _p in SHOW:
     print("[admin]  (also saved in /var/lib/marzban/aizen_admin.txt)", flush=True)
     print("[admin] ==================================================", flush=True)
 
-os.makedirs("/run/jinx", exist_ok=True)
+os.makedirs("/run/aizen", exist_ok=True)
 _tmp = CRED + ".tmp"
 with open(_tmp, "w") as f:
     json.dump({"username": SYSTEM, "password": sys_pw}, f); f.flush(); os.fsync(f.fileno())
