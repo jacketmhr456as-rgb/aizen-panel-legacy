@@ -216,10 +216,12 @@ server {
   absolute_redirect off;
   error_page 404 /__aizen_404.html;
   location = /__aizen_404.html { internal; root /opt/aizen/site; }
-  location ^~ /${AIZEN_SUB}/ { proxy_pass http://127.0.0.1:8000; proxy_set_header Host \$host; proxy_hide_header Server; add_header Cache-Control "no-store" always; }
-  location = /assets/ping { proxy_pass http://127.0.0.1:8090/jinx-api/health; }
-  location = /assets/qr   { proxy_pass http://127.0.0.1:8090/jinx-api/qr\$is_args\$args; }
-  location ^~ /assets/fonts/ { alias /opt/jinx/fonts/; }
+  error_page 500 502 503 504 /__aizen_50x.html;
+  location = /__aizen_50x.html { internal; root /opt/aizen/site; }
+  location ^~ /${AIZEN_SUB}/ { proxy_pass http://127.0.0.1:8000; proxy_set_header Host \$host; proxy_hide_header Server; proxy_intercept_errors on; add_header Cache-Control "no-store" always; add_header Referrer-Policy same-origin always; }
+  location = /assets/ping { if (\$aizen_helper = 0) { return 404; } proxy_pass http://127.0.0.1:8090/jinx-api/health; }
+  location = /assets/qr   { if (\$aizen_helper = 0) { return 404; } proxy_pass http://127.0.0.1:8090/jinx-api/qr\$is_args\$args; }
+  location ^~ /assets/fonts/ { if (\$aizen_helper = 0) { return 404; } alias /opt/jinx/fonts/; }
   location / { root /opt/aizen/site; try_files \$uri \$uri/index.html =404; }
 }
 NGX
@@ -310,15 +312,16 @@ if ! nginx -t; then
   fi
   cat > /etc/nginx/conf.d/marzban.conf <<NGX
 map \$http_upgrade \$conn_up { default upgrade; '' close; }
+map "\$cookie_aizen_k:\$http_x_aizen_key" \$aizen_auth { default 0; "~^${AIZEN_KEY}:" 1; "~:${AIZEN_KEY}\$" 1; }
 server {
   listen 8080 reuseport default_server;
   include /etc/nginx/jinx-port.inc;
   server_tokens off;
   absolute_redirect off;
-  location = /healthz { proxy_pass http://127.0.0.1:8000${AIZEN_PANEL}/; }
-  location ^~ ${AIZEN_PANEL}/ { proxy_pass http://127.0.0.1:8000; proxy_set_header Host \$host; proxy_set_header X-Forwarded-Proto https; }
-  location ^~ /statics/ { proxy_pass http://127.0.0.1:8000; }
-  location /api/ { proxy_pass http://127.0.0.1:8000; proxy_http_version 1.1; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection \$conn_up;
+  location = /healthz { access_log off; default_type text/plain; return 200 "ok"; }
+  location ^~ ${AIZEN_PANEL}/ { add_header Set-Cookie "aizen_k=${AIZEN_KEY}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax" always; proxy_pass http://127.0.0.1:8000; proxy_set_header Host \$host; proxy_set_header X-Forwarded-Proto https; }
+  location ^~ /statics/ { if (\$aizen_auth = 0) { return 404; } proxy_pass http://127.0.0.1:8000; }
+  location /api/ { if (\$aizen_auth = 0) { return 404; } proxy_pass http://127.0.0.1:8000; proxy_http_version 1.1; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection \$conn_up;
                    proxy_set_header Host \$host; proxy_set_header X-Forwarded-Proto https; proxy_read_timeout 3600s; }
   location ^~ /${AIZEN_SUB}/ { proxy_pass http://127.0.0.1:8000; proxy_set_header Host \$host; proxy_set_header X-Forwarded-Proto https; }
   location / { return 404; }

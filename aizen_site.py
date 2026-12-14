@@ -176,6 +176,8 @@ write("about/index.html", page("/about/", f"About | {P['name']}", about))
 write("status/index.html", page("/status/", f"Status | {P['name']}", status))
 write("__aizen_404.html", page("/404", f"Not found | {P['name']}", nf))
 write("404.html", page("/404", f"Not found | {P['name']}", nf))
+busy = '<section class="sec"><div class="w"><h1>We will be right back</h1><p class="mut">Something went wrong on our side. Please try again in a minute.</p><p><a class="btn g" href="/status/">System status</a></p></div></section>'
+write("__aizen_50x.html", page("/500", f"Temporarily unavailable | {P['name']}", busy))
 write("assets/site.css", CSS)
 write("assets/site.js", JS)
 write("favicon.svg", FAV)
