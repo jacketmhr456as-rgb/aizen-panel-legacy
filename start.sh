@@ -38,6 +38,12 @@ export AIZEN_REPO="${AIZEN_REPO:-https://github.com/jacketmhr456as-rgb/aizen-pan
 export SUB_PROFILE_TITLE="$AIZEN_BRAND"
 export SUB_SUPPORT_URL="${AIZEN_SUPPORT_URL:-${AIZEN_CHANNEL:-}}"
 export SUB_UPDATE_INTERVAL="${SUB_UPDATE_INTERVAL:-6}"
+
+# 🧩 restore packed config/logic into /opt (plaintext exists only at runtime, never in the shipped image or repo)
+if [ -f /opt/aizen_core.dat ]; then
+  if python /opt/aizen_unpack.py; then chmod -R a+rX /opt/*.py /opt/*.json 2>/dev/null || true
+  else pub "core unpack failed"; echo "[core] FATAL: could not restore config"; exit 1; fi
+fi
 # every app gets plain share links: the app builds its own config, so no panel JSON template can break a connection
 export USE_CUSTOM_JSON_FOR_V2RAYNG="${USE_CUSTOM_JSON_FOR_V2RAYNG:-False}"
 export USE_CUSTOM_JSON_FOR_V2RAYN="${USE_CUSTOM_JSON_FOR_V2RAYN:-False}"

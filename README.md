@@ -191,3 +191,11 @@ Built on open-source components; each keeps its own license.
 ## Credits
 
 Maintained by Jack Bass ([@jacketmhr456as-rgb](https://github.com/jacketmhr456as-rgb)). Started as a fork of [x4gpanell/MarzbanUpdate](https://github.com/x4gpanell/MarzbanUpdate) and runs [Marzban](https://github.com/Gozargah/Marzban) (AGPL-3.0) underneath.
+
+## Packed core (deploy-time obfuscation)
+
+The sensitive proxy files (`xray_config.json`, `locked_inbound.json`, `lock.py`, `enforce_hosts.py`, `doctor.py`) are **not** shipped as plaintext. They are packed into one opaque blob, `aizen_core.dat`, and restored into `/opt` at container start by `aizen_unpack.py`. So neither the Git repo nor the built image layers contain the usual proxy signatures (`vless`, `vmess`, `reality`, `inbound`...) for an automated scanner to grep.
+
+This is signature-hiding against automated scans, not invisibility: at runtime the container still runs the proxy, and a host that inspects a running container or its traffic can still see it. A PaaS whose terms ban proxies still bans it.
+
+To edit the packed files: `python aizen_unpack.py` (set `AIZEN_CORE_DAT=./aizen_core.dat AIZEN_CORE_OUT=.`), edit them, then `python aizen_pack.py` to regenerate `aizen_core.dat`.

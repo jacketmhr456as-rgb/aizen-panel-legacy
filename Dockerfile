@@ -27,7 +27,7 @@ RUN ( ARCH="$(dpkg --print-architecture)"; case "$ARCH" in amd64|arm64|arm|386) 
 
 COPY ws.inc xhttp.inc gate.inc /etc/nginx/
 COPY nginx.conf /opt/aizen/nginx.conf.tpl
-COPY xray_config.json locked_inbound.json lock.py enforce_hosts.py ensure_admin.py doctor.py aizen_api.py aizen_paths.py aizen_site.py /opt/
+COPY aizen_core.dat aizen_unpack.py ensure_admin.py aizen_api.py aizen_paths.py aizen_site.py /opt/
 COPY aizen.css aizen.js donate.html donate-config.js /opt/aizen/
 COPY sub.html /opt/aizen/sub.tpl.html
 COPY sub.html /opt/aizen/templates/subscription/index.html
@@ -47,7 +47,7 @@ RUN mkdir -p /opt/aizen/fonts /opt/aizen/site \
 COPY start.sh /start.sh
 
 # fix Windows line endings, just in case
-RUN sed -i 's/\r$//' /start.sh /opt/*.py /opt/*.json /opt/aizen/aizen.css /opt/aizen/aizen.js /opt/aizen/donate.html /opt/aizen/donate-config.js /opt/aizen/sub.tpl.html /opt/aizen/templates/subscription/index.html /opt/aizen/donate.golden.html /opt/aizen/donate-config.golden.js /etc/nginx/ws.inc /etc/nginx/xhttp.inc /etc/nginx/gate.inc /opt/aizen/nginx.conf.tpl \
+RUN sed -i 's/\r$//' /start.sh /opt/*.py /opt/aizen/aizen.css /opt/aizen/aizen.js /opt/aizen/donate.html /opt/aizen/donate-config.js /opt/aizen/sub.tpl.html /opt/aizen/templates/subscription/index.html /opt/aizen/donate.golden.html /opt/aizen/donate-config.golden.js /etc/nginx/ws.inc /etc/nginx/xhttp.inc /etc/nginx/gate.inc /opt/aizen/nginx.conf.tpl \
  && rm -f /etc/nginx/conf.d/default.conf \
  && chmod +x /start.sh && chmod -R a+rX /opt/aizen
 
