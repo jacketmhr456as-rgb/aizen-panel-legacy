@@ -9,8 +9,13 @@ RUN apt-get update \
 RUN ( sed -i 's/worker_connections [0-9]*;/worker_connections 16384;/; s/# *multi_accept on;/multi_accept on;/; s/# *server_tokens off;/server_tokens off;/' /etc/nginx/nginx.conf \
       && (grep -q '^worker_rlimit_nofile' /etc/nginx/nginx.conf || sed -i '1i worker_rlimit_nofile 65535;' /etc/nginx/nginx.conf) \
       && grep -E 'worker_connections|worker_rlimit_nofile|multi_accept|server_tokens' /etc/nginx/nginx.conf ) || echo "nginx tuning skipped"
+# XHTTP share links: Marzban writes the "extra" JSON with spaces, which the link encodes as '+' and several apps
+# may read literally -> the JSON breaks and the XHTTP config can import broken and never ping.
+# Compact JSON has no spaces, so the link carries clean JSON every app understands.
+RUN sed -i 's/json\.dumps(extra)/json.dumps(extra, separators=(",", ":"))/g' /code/app/subscription/v2ray.py \
+ && grep -c 'separators=(",", ":")' /code/app/subscription/v2ray.py
 # one-port VPS mode: nginx stream (SNI routing) is loaded from the main config; empty in edge mode
-RUN echo 'include /etc/nginx/aizen-stream.conf;' >> /etc/nginx/nginx.conf && touch /etc/nginx/aizen-stream.conf /etc/nginx/aizen-realip.inc
+RUN echo 'include /etc/nginx/aizen-stream.conf;' >> /etc/nginx/nginx.conf && touch /etc/nginx/aizen-stream.conf /etc/nginx/aizen-realip.inc /etc/nginx/aizen-relay.inc
 # Caddy: automatic HTTPS for VPS mode (real certificate on port 443, self-signed on any other port)
 RUN ( ARCH="$(dpkg --print-architecture)"; case "$ARCH" in amd64|arm64|386) ;; armhf) ARCH=armv7;; *) ARCH=amd64;; esac; \
       curl -fsSL --retry 3 --retry-delay 2 -o /usr/local/bin/caddy "https://caddyserver.com/api/download?os=linux&arch=$ARCH" \

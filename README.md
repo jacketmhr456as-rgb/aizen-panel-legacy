@@ -109,8 +109,39 @@ All variables are optional. See [`variables.env`](variables.env) for the full li
 | `AIZEN_CDN` | `0` | Set to `1` when running behind Cloudflare (SSL mode Full) |
 | `AIZEN_BRAND` | `AIZEN` | Name shown in the console |
 | `AIZEN_DECOY_UPSTREAM` | empty | Mirror an existing website instead of the built-in one |
-| `AIZEN_PANEL_PATH` | random | Set your own console path |
-| `RESET_ADMIN_PASSWORD` | `0` | Set to `1` once to generate a new admin password |
+| `AIZEN_PANEL_PATH` | random, kept forever | A fixed console path you choose (12+ characters) |
+| `AIZEN_ADMIN_USER` / `AIZEN_ADMIN_PASS` | `admin` / `admin` | A fixed login, enforced on every start. Set both, and use a strong password |
+| `AIZEN_QUIET` | `1` | The platform log shows only a plain web server; the real log is private in the volume |
+| `AIZEN_RELAY_TARGET` | empty | Relay one XHTTP path to another Xray server (see below) |
+| `RESET_ADMIN_PASSWORD` | `0` | Set to `1` once to reset the login to the values above, then remove it |
+
+### Fixed login and quiet logs
+
+Nothing about the console (its address, username or password) is ever printed in the server or platform log.
+Choose them yourself so you never need to look anything up:
+
+```bash
+bash install.sh --mode edge --port 8080 --domain your.domain \
+  --panel-path /team/7f3k9q2m8x --admin-user me --admin-pass 'a-long-strong-password'
+```
+
+On a platform, set `AIZEN_PANEL_PATH`, `AIZEN_ADMIN_USER` and `AIZEN_ADMIN_PASS` as variables.
+Without them a fresh install logs in with `admin` / `admin`: change it right away.
+With shell access, `bash install.sh info` shows the current address and login, and `bash install.sh logs` the private log.
+
+### Relay to another server
+
+Inspired by [avaco-railway](https://github.com/avacocloud/avaco-railway): AIZEN can forward one XHTTP path of its website
+to an Xray server somewhere else, so the edge keeps the real server's address hidden.
+
+```env
+AIZEN_RELAY_TARGET=https://vps.example.com
+AIZEN_RELAY_PATH=/cdn/assets
+AIZEN_RELAY_UPSTREAM_PATH=/your-xhttp-path
+```
+
+Clients use this domain, the path `/cdn/assets`, XHTTP mode `packet-up`, and the UUID of the other server.
+Only `GET` and `POST` pass, and the client address and every `X-Forwarded-*` header are removed before the backend.
 
 ---
 

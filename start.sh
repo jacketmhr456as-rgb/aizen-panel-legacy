@@ -1,6 +1,22 @@
 #!/bin/bash
 set -e
-echo "=== AIZEN | Marzban behind a real-looking website (based on AIZEN) ==="
+# 🤫 quiet log (default): the platform / docker log shows only an ordinary web server starting.
+#    Everything real (panel, xray, helpers) goes to a private file in the Volume: /var/lib/marzban/logs/app.log
+#    AIZEN_QUIET=0 brings the full log back to the platform (for debugging a failing deploy).
+LOGF=/var/lib/marzban/logs/app.log
+if [ "${AIZEN_QUIET:-1}" != "0" ] && mkdir -p /var/lib/marzban/logs 2>/dev/null && touch "$LOGF" 2>/dev/null; then
+  chmod 700 /var/lib/marzban/logs 2>/dev/null || true; chmod 600 "$LOGF" 2>/dev/null || true
+  exec 3>&1
+  exec >>"$LOGF" 2>&1
+  pub() { echo "$(date -u '+%Y-%m-%d %H:%M:%S') [web] $*" >&3; }
+  # keep the private log small (10 MB max, last 2 MB kept)
+  ( set +e; while sleep 300; do [ "$(stat -c %s "$LOGF" 2>/dev/null || echo 0)" -gt 10485760 ] && { tail -c 2097152 "$LOGF" > "$LOGF.1"; : > "$LOGF"; }; done ) &
+else
+  pub() { echo "[web] $*"; }
+fi
+trap 'pub "stopped"' EXIT
+pub "starting"
+echo "=== AIZEN | $(date -u) ==="
 # more open connections for nginx + Xray (many users / many tabs at once), never fatal
 ulimit -n 65535 2>/dev/null || ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
 
@@ -199,6 +215,69 @@ NGX
 else
   : > /etc/nginx/aizen-old.inc
 fi
+# 🛰 relay (idea from avaco-railway): forward one XHTTP path of this website to ANOTHER Xray server.
+#    Put AIZEN on a web edge (boxd, a CDN, a PaaS) and keep the real Xray on your own VPS:
+#      AIZEN_RELAY_TARGET=https://backend.example.com     the other server (https or http, optional :port)
+#      AIZEN_RELAY_PATH=/cdn/assets                       public path on THIS domain (clients use it)
+#      AIZEN_RELAY_UPSTREAM_PATH=/xhttp-path              XHTTP path on the other server (default: same as public)
+#      AIZEN_RELAY_KEY=...                                optional: only requests with header X-Relay-Key pass (16+ chars)
+#    Only GET / POST pass (XHTTP packet-up); client IP and every X-Forwarded-* header are stripped before the backend.
+: > /etc/nginx/aizen-relay.inc
+if [ -n "${AIZEN_RELAY_TARGET:-}" ]; then
+  RT="${AIZEN_RELAY_TARGET%/}"
+  RP="/${AIZEN_RELAY_PATH#/}"; RP="${RP%/}"
+  RU="${AIZEN_RELAY_UPSTREAM_PATH:-$RP}"; RU="/${RU#/}"; RU="${RU%/}"
+  RH="$(printf '%s' "$RT" | sed -E 's#^https?://##; s#[:/].*$##')"
+  RK="${AIZEN_RELAY_KEY:-}"
+  if ! printf '%s' "$RT" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$'; then
+    echo "[relay] WARNING: AIZEN_RELAY_TARGET must look like https://host or https://host:port -> relay off"
+  elif ! printf '%s' "$RP" | grep -Eq '^/[A-Za-z0-9/_.-]{3,120}$' || ! printf '%s' "$RU" | grep -Eq '^/[A-Za-z0-9/_.-]{1,120}$'; then
+    echo "[relay] WARNING: AIZEN_RELAY_PATH / AIZEN_RELAY_UPSTREAM_PATH must be like /some/path (letters, digits, / _ - .) -> relay off"
+  elif [ -n "$RK" ] && ! printf '%s' "$RK" | grep -Eq '^[A-Za-z0-9_-]{16,128}$'; then
+    echo "[relay] WARNING: AIZEN_RELAY_KEY must be 16-128 letters/digits/_/- -> relay off"
+  else
+    RES="$(awk '/^nameserver/ { print $2; exit }' /etc/resolv.conf 2>/dev/null)"
+    case "$RES" in *:*) RES="[$RES]";; esac
+    {
+      # the backend name is looked up while running (a backend that is down at boot never breaks this website)
+      [ -n "$RES" ] && echo "location ^~ ${RP}/ { resolver ${RES} valid=60s ipv6=off; resolver_timeout 5s; set \$aizen_relay ${RT};" \
+                    || echo "location ^~ ${RP}/ { set \$aizen_relay ${RT};"
+      echo "  if (\$request_method !~ ^(GET|POST)\$) { return 404; }"
+      [ -n "$RK" ] && echo "  if (\$http_x_relay_key != \"${RK}\") { return 404; }"
+      cat <<NGX
+  rewrite ^${RP}/(.*)\$ ${RU}/\$1 break;
+  proxy_pass \$aizen_relay;
+  proxy_http_version 1.1;
+  proxy_set_header Host ${RH};
+  proxy_set_header Connection "";
+  proxy_set_header X-Forwarded-For "";
+  proxy_set_header X-Forwarded-Host "";
+  proxy_set_header X-Forwarded-Proto "";
+  proxy_set_header X-Forwarded-Port "";
+  proxy_set_header X-Real-IP "";
+  proxy_set_header Forwarded "";
+  proxy_set_header Via "";
+  proxy_set_header X-Relay-Key "";
+  proxy_set_header Cookie "";
+  proxy_ssl_server_name on;
+  proxy_ssl_name ${RH};
+  proxy_buffering off;
+  proxy_request_buffering off;
+  proxy_socket_keepalive on;
+  proxy_hide_header Server;
+  proxy_hide_header Via;
+  client_max_body_size 0;
+  proxy_connect_timeout 10s;
+  proxy_read_timeout 1d;
+  proxy_send_timeout 1d;
+  access_log off;
+}
+location = ${RP} { return 404; }
+NGX
+    } > /etc/nginx/aizen-relay.inc
+    echo "[relay] ${RP}/ -> ${RH}${RU}/ (XHTTP packet-up)"
+  fi
+fi
 if [ -n "$PORT" ] && [ "$PORT" != "8080" ] && [ "$PORT" -ge 1 ] 2>/dev/null && [ "$PORT" -le 65535 ] 2>/dev/null; then
   echo "listen ${PORT} reuseport;" > /etc/nginx/aizen-port.inc
   echo "[start] PORT=$PORT -> nginx listens on 8080 and $PORT"
@@ -367,11 +446,11 @@ done
 [ "$ok" = "1" ] || { echo "[start] FATAL: database migration keeps failing; the database file is kept untouched"; exit 1; }
 if ! python /opt/ensure_admin.py; then
   if [ "$FRESH" = "1" ]; then
-    # brand-new install only: a random one-time password from the environment (never admin/admin)
-    P0="$(python -c 'import secrets; print(secrets.token_urlsafe(12))')"
-    export SUDO_USERNAME=admin SUDO_PASSWORD="$P0"
-    echo '{"username": "admin", "password": "'"$P0"'"}' > /run/aizen/system.json; chmod 600 /run/aizen/system.json
-    echo "[admin] WARNING: admin manager failed on a fresh install -> login: admin / $P0"
+    # brand-new install only: the login from AIZEN_ADMIN_USER / AIZEN_ADMIN_PASS (default admin / admin), never printed
+    U0="${AIZEN_ADMIN_USER:-admin}"; P0="${AIZEN_ADMIN_PASS:-admin}"
+    export SUDO_USERNAME="$U0" SUDO_PASSWORD="$P0"
+    python -c 'import json,os,sys; json.dump({"username": sys.argv[1], "password": sys.argv[2]}, open("/run/aizen/system.json","w"))' "$U0" "$P0"; chmod 600 /run/aizen/system.json
+    echo "[admin] WARNING: admin manager failed on a fresh install -> login from AIZEN_ADMIN_USER / AIZEN_ADMIN_PASS"
   else
     echo "[admin] WARNING: admin manager failed; existing admins are unchanged, log in with your own password"
   fi
@@ -410,12 +489,15 @@ trap 'kill -TERM $MAIN 2>/dev/null; wait $MAIN; exit 0' TERM INT
 ( set +e; while true; do python /opt/enforce_hosts.py; echo "[guard] restarting in 5s"; sleep 5; done ) &
 ( set +e; while true; do python /opt/doctor.py; echo "[doctor] restarting in 5s"; sleep 5; done ) &
 
+# the panel address is kept in a private file (install.sh info reads it); it is never printed to the platform log
+( umask 077; echo "${PUBLIC_ORIGIN}${AIZEN_PANEL}/" > /var/lib/marzban/aizen_panel.txt ) 2>/dev/null || true
 echo "[start] =================================================="
 echo "[start]  panel:  ${PUBLIC_ORIGIN}${AIZEN_PANEL}/"
 [ "$AIZEN_TLS_SELF" = "1" ] && echo "[start]  (self-signed certificate: the browser warns once; configs are Reality)"
 echo "[start]  (everything else on this address is an ordinary website)"
 echo "[start] =================================================="
 
+pub "listening on :${PORT:-8080}"
 set +e
 wait "$MAIN"
 CODE=$?
