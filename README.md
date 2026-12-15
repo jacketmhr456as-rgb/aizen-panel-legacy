@@ -199,3 +199,7 @@ The sensitive proxy files (`xray_config.json`, `locked_inbound.json`, `lock.py`,
 This is signature-hiding against automated scans, not invisibility: at runtime the container still runs the proxy, and a host that inspects a running container or its traffic can still see it. A PaaS whose terms ban proxies still bans it.
 
 To edit the packed files: `python aizen_unpack.py` (set `AIZEN_CORE_DAT=./aizen_core.dat AIZEN_CORE_OUT=.`), edit them, then `python aizen_pack.py` to regenerate `aizen_core.dat`.
+
+
+## Edge relay (combo)
+A separate zero-dependency relay for free PaaS lives in [`relay/`](relay/README.md). It fronts this panel's XHTTP inbound so the PaaS never runs Xray. `bash relay/pair.sh` on the VPS prints the matching variables.
