@@ -138,7 +138,10 @@ to an Xray server somewhere else, so the edge keeps the real server's address hi
 AIZEN_RELAY_TARGET=https://vps.example.com
 AIZEN_RELAY_PATH=/cdn/assets
 AIZEN_RELAY_UPSTREAM_PATH=/your-xhttp-path
+# AIZEN_RELAY_MAX_CONN=512          # optional ceiling on simultaneous relayed streams
 ```
+
+The console path is fixed in code (`/console/fc5b66eeb33369d7`), so it is identical on every platform and only the domain changes. `AIZEN_PANEL_PATH` still overrides it per deployment.
 
 Clients use this domain, the path `/cdn/assets`, XHTTP mode `packet-up`, and the UUID of the other server.
 Only `GET` and `POST` pass, and the client address and every `X-Forwarded-*` header are removed before the backend.

@@ -29,10 +29,12 @@ def fresh():
     except Exception:
         pass
     legacy = bool(legacy_id) or os.path.exists(D + "/db.sqlite3")
-    words = ["account", "portal", "console", "workspace", "studio", "manage"]
+    # Fixed panel path, identical on every platform (only the domain changes). Overridable with AIZEN_PANEL_PATH.
+    # It looks like an ordinary web-app console route, so it blends with the decoy site.
+    DEFAULT_PANEL = os.environ.get("AIZEN_PANEL_PATH_DEFAULT", "/console/fc5b66eeb33369d7")
     cfg = {
         "version": 1,
-        "panel": "/" + secrets.choice(words) + "/" + h(8),
+        "panel": DEFAULT_PANEL if PATH_RE.match(DEFAULT_PANEL or "") else "/console/fc5b66eeb33369d7",
         "key": h(24),
         "site": secrets.randbelow(SITES),
     }

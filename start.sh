@@ -238,6 +238,9 @@ if [ -n "${AIZEN_RELAY_TARGET:-}" ]; then
   else
     RES="$(awk '/^nameserver/ { print $2; exit }' /etc/resolv.conf 2>/dev/null)"
     case "$RES" in *:*) RES="[$RES]";; esac
+    RELAY_LIMIT=""
+    case "${AIZEN_RELAY_MAX_CONN:-}" in ''|*[!0-9]*) ;; *) [ "${AIZEN_RELAY_MAX_CONN}" -ge 1 ] 2>/dev/null && RELAY_LIMIT="  limit_conn aizen_relay_conn ${AIZEN_RELAY_MAX_CONN}; limit_conn_status 503;
+";; esac
     {
       # the backend name is looked up while running (a backend that is down at boot never breaks this website)
       [ -n "$RES" ] && echo "location ^~ ${RP}/ { resolver ${RES} valid=60s ipv6=off; resolver_timeout 5s; set \$aizen_relay ${RT};" \
@@ -246,7 +249,7 @@ if [ -n "${AIZEN_RELAY_TARGET:-}" ]; then
       [ -n "$RK" ] && echo "  if (\$http_x_relay_key != \"${RK}\") { return 404; }"
       cat <<NGX
   rewrite ^${RP}/(.*)\$ ${RU}/\$1 break;
-  proxy_pass \$aizen_relay;
+${RELAY_LIMIT}  proxy_pass \$aizen_relay;
   proxy_http_version 1.1;
   proxy_set_header Host ${RH};
   proxy_set_header Connection "";
