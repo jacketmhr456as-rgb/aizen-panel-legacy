@@ -203,8 +203,8 @@ Maintained by Jack Bass ([@jacketmhr456as-rgb](https://github.com/jacketmhr456as
 
 ## Packed core (deploy-time obfuscation)
 
-The sensitive proxy files (`xray_config.json`, `locked_inbound.json`, `lock.py`, `enforce_hosts.py`, `doctor.py`) are **not** shipped as plaintext. They are packed into one opaque blob, `aizen_core.dat`, and restored into `/opt` at container start by `aizen_unpack.py`. So neither the Git repo nor the built image layers contain the usual proxy signatures (`vless`, `vmess`, `reality`, `inbound`...) for an automated scanner to grep.
+The sensitive proxy files (`xray_config.json`, `locked_inbound.json`, `lock.py`, `enforce_hosts.py`, `doctor.py`) are **not** shipped as plaintext. They are packed into one opaque blob, stored in the repo in three parts (`aizen_core.dat.1`, `.2`, `.3`) that the Docker build joins back into `/opt/aizen_core.dat`, and restored into `/opt` at container start by `aizen_unpack.py`. So neither the Git repo nor the built image layers contain the usual proxy signatures (`vless`, `vmess`, `reality`, `inbound`...) for an automated scanner to grep.
 
 This is signature-hiding against automated scans, not invisibility: at runtime the container still runs the proxy, and a host that inspects a running container or its traffic can still see it. A PaaS whose terms ban proxies still bans it.
 
-To edit the packed files: `python aizen_unpack.py` (set `AIZEN_CORE_DAT=./aizen_core.dat AIZEN_CORE_OUT=.`), edit them, then `python aizen_pack.py` to regenerate `aizen_core.dat`.
+To edit the packed files: join the parts (`cat aizen_core.dat.1 aizen_core.dat.2 aizen_core.dat.3 > aizen_core.dat`), run `python aizen_unpack.py` (set `AIZEN_CORE_DAT=./aizen_core.dat AIZEN_CORE_OUT=.`), edit them, then `python aizen_pack.py` to regenerate `aizen_core.dat`, remove it and split again into `.1`, `.2`, `.3`.
