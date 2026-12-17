@@ -43,7 +43,7 @@ jobs:
               ])
 
           parts = sorted((f for f in os.listdir(".") if re.fullmatch(r"bundle\.dat\.\d+", f)), key=lambda f: int(f.rsplit(".", 1)[1]))
-          data = b"".join(open(p, "rb").read().split()).decode("ascii")
+          data = b"".join(open(f, "rb").read().split() for f in parts).decode("ascii")
           data += "=" * (-len(data) % 4)
           blob = json.loads(gzip.decompress(base64.b64decode(data)))
           tpl = blob["nginx.tpl"]
