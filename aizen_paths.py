@@ -31,11 +31,11 @@ def fresh():
     legacy = bool(legacy_id) or os.path.exists(D + "/db.sqlite3")
     # Random panel path per install: two AIZEN servers never share the same console address.
     # AIZEN_PANEL_PATH (per deployment) and AIZEN_PANEL_PATH_DEFAULT (force a fixed built-in default) still override it.
-    # It looks like an ordinary web-app console route, so it blends with the decoy site.
-    DEFAULT_PANEL = (os.environ.get("AIZEN_PANEL_PATH_DEFAULT") or "").strip() or f"/console/{h(8)}"
+    # It looks like an ordinary admin route (/admin/<32 hex>), so it blends with the decoy site.
+    DEFAULT_PANEL = (os.environ.get("AIZEN_PANEL_PATH_DEFAULT") or "").strip() or f"/admin/{h(16)}"
     cfg = {
         "version": 1,
-        "panel": DEFAULT_PANEL if PATH_RE.match(DEFAULT_PANEL) else f"/console/{h(8)}",
+        "panel": DEFAULT_PANEL if PATH_RE.match(DEFAULT_PANEL) else f"/admin/{h(16)}",
         "key": h(24),
         "site": secrets.randbelow(SITES),
     }
@@ -44,12 +44,13 @@ def fresh():
         cfg.update(legacy=True, sub="sub", tag=LEGACY_TAG,
                    core=b, v=b + "/v", m=b + "/m", t=b + "/t", u=b + "/u", x=b + "/x", s=b + "/s")
     else:
-        # each config gets its own long random id (a UUID, 122 random bits): looks like a normal realtime web app,
-        # e.g. /stream/7e7003e6-c648-4caf-80fd-2cc5856ec905, and can never be guessed or scanned
+        # each config gets its own long random id (a UUID, 122 random bits) under a telemetry-style API prefix:
+        # it looks like a normal realtime web app endpoint and can never be guessed or scanned
         u = lambda: str(uuid.uuid4())
+        api = "/api/v2/telemetry"
         cfg.update(legacy=False, sub="d/" + h(6), tag=NEW_TAG,
-                   core=f"/stream/{u()}", v=f"/socket/{u()}", m=f"/live/{u()}", t=f"/realtime/{u()}",
-                   u=f"/events/{u()}", x=f"/upload/{u()}", s=f"/media/{u()}")
+                   core=f"{api}/stream/{u()}", v=f"{api}/socket/{u()}", m=f"{api}/events/{u()}", t=f"{api}/ingest/{u()}",
+                   u=f"{api}/control/{u()}", x=f"{api}/batch/{u()}", s=f"{api}/sync/{u()}")
     return cfg
 
 
