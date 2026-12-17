@@ -1,4 +1,3 @@
-#!/bin/bash
 # AIZEN | web gateway + realtime API behind a production website. Pinned base image: a new upstream release can never break a deploy.
 ARG BASE_IMAGE=gozargah/marzban:v0.8.4
 FROM ${BASE_IMAGE}
