@@ -11,7 +11,7 @@ Aizen is a compact, production-ready stack for small teams that want their websi
 **Website**
 - A complete, fast static site served by nginx: landing page, pricing, docs, blog, changelog, status page, sign-in and sign-up pages
 - SEO basics out of the box: `robots.txt`, `sitemap.xml`, canonical URLs, Open Graph tags, `security.txt`, web manifest, favicon
-- Security and standard headers on every reply: HSTS, CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `nosniff`, `X-Powered-By`, `X-Request-ID`, `traceparent`
+- Security headers on every reply: HSTS, CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `nosniff`
 - gzip compression, ETags and long-lived caching for static assets
 - Optional site mirroring with `AIZEN_DECOY_UPSTREAM` to serve an existing website instead of the built-in one
 - Unknown paths and backend errors show the site's own pages, never a default server page
