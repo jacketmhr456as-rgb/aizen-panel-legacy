@@ -3,7 +3,7 @@
 #  VPS mode (a bare server, ONE open port, default 443):
 #     AIZEN_MODE=vps AIZEN_PUBLIC_PORT=443 docker compose up -d --build
 #     TLS, Reality, configs and the panel all live on that one port. No domain needed (an sslip.io name is made from the IP).
-#  edge mode (something in front already gives HTTPS, e.g. boxd's web edge, Cloudflare tunnel, Caddy on the host):
+#  edge mode (something in front already gives HTTPS, e.g. Railway or a host reverse proxy):
 #     AIZEN_MODE=edge PANEL_DOMAIN=your.domain AIZEN_PUBLIC_PORT=8080 docker compose up -d --build
 services:
   aizen:
