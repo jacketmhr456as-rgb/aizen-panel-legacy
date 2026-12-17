@@ -19,6 +19,8 @@ Aizen is built for small teams that want to run their own product site and realt
 - WebSocket, HTTP Upgrade and HTTP/2 streaming endpoints, each on its own unguessable path
 - Long-lived connections with tuned keepalives and connection pooling
 - Chunked, resumable request streams over HTTP/2
+- Encrypted XHTTP pair (VMess over XHTTP, packet-up and stream-up): when an edge ends TLS, it sees random bytes in the request bodies, not the sites the user opens
+- Cloudflare fronting for edge deployments: set `AIZEN_CDN_DOMAIN` so the platform sees only Cloudflare, never the user's IP
 - Endpoints answer only to real clients; anything else receives the site's normal 404 page
 
 **Admin console**
@@ -72,6 +74,12 @@ PANEL_DOMAIN=your-app.example.app
 
 5. Open the deploy logs and look for the `[start] panel:` and `[admin]` lines.
 
+On a platform that terminates HTTPS (Railway and similar), keep all client traffic on its HTTPS edge:
+do **not** enable the TCP Proxy (`AIZEN_REALITY` is off by default there), set `AIZEN_QUIET=1`,
+and attach a custom domain to the service. The console path is random for every install.
+Put Cloudflare (orange cloud) in front of that custom domain and set `AIZEN_CDN_DOMAIN` to it:
+clients then use Cloudflare clean IPs (`CF_CLEAN_IP`, `CF_PORTS`), and the platform sees only Cloudflare.
+
 Run a single replica; the data store is SQLite on the volume.
 
 ### Docker Compose
@@ -114,6 +122,7 @@ All variables are optional. See [`variables.env`](variables.env) for the full li
 | `AIZEN_QUIET` | `1` | The platform log shows only a plain web server; the real log is private in the volume |
 | `AIZEN_RELAY_TARGET` | empty | Relay one XHTTP path to another Xray server (see below) |
 | `RESET_ADMIN_PASSWORD` | `0` | Set to `1` once to reset the login to the values above, then remove it |
+| `AIZEN_REALITY` | `0` in edge mode, `1` in vps | Enable Reality over a Railway TCP Proxy. Keep it off behind an HTTPS edge |
 
 ### Fixed login and quiet logs
 
@@ -141,7 +150,7 @@ AIZEN_RELAY_UPSTREAM_PATH=/your-xhttp-path
 # AIZEN_RELAY_MAX_CONN=512          # optional ceiling on simultaneous relayed streams
 ```
 
-The console path is fixed in code (`/console/fc5b66eeb33369d7`), so it is identical on every platform and only the domain changes. `AIZEN_PANEL_PATH` still overrides it per deployment.
+The console path is random for every install (`/console/<16 hex>`), so two AIZEN servers never share the same address. `AIZEN_PANEL_PATH` overrides it per deployment; `AIZEN_PANEL_PATH_DEFAULT` forces a fixed built-in default.
 
 Clients use this domain, the path `/cdn/assets`, XHTTP mode `packet-up`, and the UUID of the other server.
 Only `GET` and `POST` pass, and the client address and every `X-Forwarded-*` header are removed before the backend.
