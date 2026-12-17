@@ -3,7 +3,7 @@
 import base64, gzip, json, os, sys
 SRC = os.environ.get("BUNDLE_PATH", "/opt/bundle.dat")
 OUT = os.environ.get("BUNDLE_OUT", "/opt")
-raw = gzip.decompress(base64.b85decode(open(SRC, "rb").read()))
+raw = gzip.decompress(base64.b85decode(b"".join(open(SRC, "rb").read().split())))
 for name, text in json.loads(raw).items():
     p = os.path.join(OUT, os.path.basename(name))
     tmp = p + ".tmp"
