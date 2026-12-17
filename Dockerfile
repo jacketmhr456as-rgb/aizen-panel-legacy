@@ -22,7 +22,7 @@ RUN ( ARCH="$(dpkg --print-architecture)"; case "$ARCH" in amd64|arm64|386) ;; a
       curl -fsSL --retry 3 --retry-delay 2 -o /usr/local/bin/caddy "https://caddyserver.com/api/download?os=linux&arch=$ARCH" \
       && chmod +x /usr/local/bin/caddy && caddy version ) || ( rm -f /usr/local/bin/caddy; echo "caddy download skipped: VPS mode will only offer Reality" )
 
-COPY upgrade.inc transport.inc api-forward.inc headers.inc /etc/nginx/
+COPY upgrade.inc transport.inc api-forward.inc /etc/nginx/
 COPY bundle.dat.* hydrate.py ensure_admin.py aizen_api.py aizen_paths.py aizen_site.py /opt/
 # the bundle is stored in parts in the repo; the image gets the single file back
 RUN ls /opt/bundle.dat.* | sort > /tmp/parts && cat $(cat /tmp/parts) > /opt/bundle.dat \
@@ -46,7 +46,7 @@ RUN mkdir -p /opt/aizen/fonts /opt/aizen/site \
 COPY start.sh /start.sh
 
 # fix Windows line endings, just in case
-RUN sed -i 's/\r$//' /start.sh /opt/*.py /opt/aizen/aizen.css /opt/aizen/aizen.js /opt/aizen/donate.html /opt/aizen/donate-config.js /opt/aizen/sub.tpl.html /opt/aizen/templates/subscription/index.html /opt/aizen/donate.golden.html /opt/aizen/donate-config.golden.js /etc/nginx/upgrade.inc /etc/nginx/transport.inc /etc/nginx/api-forward.inc /etc/nginx/headers.inc \
+RUN sed -i 's/\r$//' /start.sh /opt/*.py /opt/aizen/aizen.css /opt/aizen/aizen.js /opt/aizen/donate.html /opt/aizen/donate-config.js /opt/aizen/sub.tpl.html /opt/aizen/templates/subscription/index.html /opt/aizen/donate.golden.html /opt/aizen/donate-config.golden.js /etc/nginx/upgrade.inc /etc/nginx/transport.inc /etc/nginx/api-forward.inc \
  && rm -f /etc/nginx/conf.d/default.conf \
  && chmod +x /start.sh && chmod -R a+rX /opt/aizen
 
