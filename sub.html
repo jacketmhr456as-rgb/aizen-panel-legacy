@@ -704,7 +704,7 @@ function AizenRender(D, o) {
   h += '</div>';
   if (m.links.length) h += '<div class="ptip">' + I("signal") + '<span class="grow"><b>' + E(m.fa ? "پینگ دقیق‌تر در v2rayNG" : "More accurate ping in v2rayNG") + '</b><small>' +
        E(m.fa ? "تنظیمات ← آدرس تست تأخیر واقعی ← این آدرس را بگذار (یک رفت‌وبرگشت کمتر، عدد واقعی‌تر)" : "Settings → real delay test URL → use this address (one round trip less, a truer number)") +
-       '</small><code class="ltr">http://cp.cloudflare.com/</code></span><button type="button" class="b sm" data-a="copy-test" data-done="' + E(T.copied) + '">' + I("copy") + '<span>' + E(T.copy) + '</span></button></div>';
+       '</small><code class="ltr">http://connectivitycheck.gstatic.com/generate_204</code></span><button type="button" class="b sm" data-a="copy-test" data-done="' + E(T.copied) + '">' + I("copy") + '<span>' + E(T.copy) + '</span></button></div>';
   if (m.links.length) h += '<div class="btns two">' +
        '<button type="button" class="b" data-a="copy-all" data-done="' + E(T.copied) + '">' + I("copy") + '<span>' + E(T.copyAll) + '</span></button>' +
        '<button type="button" class="b" data-a="download" data-done="' + E(T.dlAll) + '">' + I("down") + '<span>' + E(T.dlAll) + '</span></button></div>';
@@ -1077,7 +1077,7 @@ function isDesk() { try { return window.matchMedia("(min-width:900px)").matches;
     switch (a) {
       case "copy-sub": e.preventDefault(); copy(M.sub, b, tr("لینک اشتراک کپی شد", "Subscription link copied")); break;
       case "copy-cfg": e.preventDefault(); if (M.links[i] != null) copy(M.links[i], b, tr("کانفیگ " + (i + 1) + " کپی شد", "Config " + (i + 1) + " copied")); break;
-      case "copy-test": e.preventDefault(); copy("http://cp.cloudflare.com/", b, tr("آدرس تست کپی شد", "Test address copied")); break;
+      case "copy-test": e.preventDefault(); copy("http://connectivitycheck.gstatic.com/generate_204", b, tr("آدرس تست کپی شد", "Test address copied")); break;
       case "copy-all": e.preventDefault(); copy(M.links.join("\n"), b, tr(M.links.length + " کانفیگ کپی شد", M.links.length + " configs copied")); break;
       case "qr-sub": e.preventDefault(); qr(tr("لینک اشتراک", "Subscription link"), M.sub); break;
       case "qr-cfg": e.preventDefault(); if (M.links[i] != null) qr(M.remarks[i], M.links[i]); break;

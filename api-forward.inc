@@ -12,4 +12,3 @@ proxy_read_timeout 70s;
 proxy_set_header X-Aizen-Remote $remote_addr;
 proxy_set_header X-Aizen-Real $http_x_real_ip;
 proxy_set_header X-Aizen-XFF $http_x_forwarded_for;
-proxy_set_header X-Aizen-CF $http_cf_connecting_ip;

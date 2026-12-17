@@ -8,7 +8,7 @@ FILES = ["runtime.json", "anchor.json", "runtime_build.py", "route_sync.py", "wa
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("BUNDLE_SRC", ".")
 blob = {f: open(os.path.join(SRC, f), "rb").read().decode("utf-8") for f in FILES}
 raw = json.dumps(blob, ensure_ascii=False).encode("utf-8")
-enc = base64.b64encode(gzip.compress(raw, 9)).decode("ascii")
+enc = base64.b64encode(gzip.compress(raw, 9, mtime=0)).decode("ascii")
 wrapped = "\n".join(enc[i:i + 76] for i in range(0, len(enc), 76)) + "\n"
 open(os.path.join(SRC, "bundle.dat"), "w").write(wrapped)
 print("bundled", FILES, "->", os.path.join(SRC, "bundle.dat"))

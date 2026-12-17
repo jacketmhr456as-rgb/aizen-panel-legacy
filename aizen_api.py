@@ -45,12 +45,10 @@ def clean_domain(v):
     return v
 
 def panel_domains():
-    """every address this service answers on (Railway domain, custom domain, extra mirror domains, tunnel)"""
+    """every address this service answers on (Railway domain, custom domain, extra mirror domains)"""
     env = os.environ
     out = [env.get("PANEL_DOMAIN", ""), env.get("RAILWAY_PUBLIC_DOMAIN", "")]
     out += [x for x in re.split(r"[\s,]+", env.get("AIZEN_EXTRA_DOMAINS", "")) if x]
-    if env.get("CF_TUNNEL_TOKEN"):
-        out.append(env.get("CF_TUNNEL_HOSTNAME", ""))
     res = []
     for d in out:
         try:
@@ -80,14 +78,11 @@ class PanelDown(Exception):
 
 def client_ip(headers, peer):
     """real visitor ip. nginx overwrites every X-Aizen-* header, so a browser can't fake them:
-       via the Cloudflare tunnel -> CF-Connecting-IP; via Railway -> X-Real-IP (set by Railway's edge),
+       via Railway -> X-Real-IP (set by Railway's edge),
        else the first X-Forwarded-For entry (Railway rebuilds that header, the visitor is leftmost)"""
     remote = (headers.get("X-Aizen-Remote") or peer or "").strip()
-    cf = (headers.get("X-Aizen-CF") or "").strip()
     real = (headers.get("X-Aizen-Real") or "").strip()
     xff = [x.strip() for x in (headers.get("X-Aizen-XFF") or "").split(",") if x.strip()]
-    if cf and remote in ("127.0.0.1", "::1"):
-        return cf
     return real or (xff[0] if xff else "") or remote or "?"
 
 def blocked(ip):
