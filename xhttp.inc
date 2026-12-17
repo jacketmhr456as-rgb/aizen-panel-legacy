@@ -6,6 +6,7 @@ proxy_buffering off;
 proxy_request_buffering off;
 proxy_socket_keepalive on;
 proxy_hide_header Server;
+proxy_intercept_errors on;      # a probe to this path gets the website's own 404 page, not Xray's empty 404
 client_max_body_size 0;
 client_body_buffer_size 256k;
 proxy_read_timeout 1d;
