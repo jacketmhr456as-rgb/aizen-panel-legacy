@@ -27,7 +27,10 @@ RUN ( ARCH="$(dpkg --print-architecture)"; case "$ARCH" in amd64|arm64|arm|386) 
 
 COPY ws.inc xhttp.inc gate.inc /etc/nginx/
 COPY nginx.conf /opt/aizen/nginx.conf.tpl
-COPY aizen_core.dat aizen_unpack.py ensure_admin.py aizen_api.py aizen_paths.py aizen_site.py /opt/
+COPY aizen_core.dat.1 aizen_core.dat.2 aizen_core.dat.3 aizen_unpack.py ensure_admin.py aizen_api.py aizen_paths.py aizen_site.py /opt/
+# the packed core is stored in three parts in the repo; the image gets the single blob back
+RUN cat /opt/aizen_core.dat.1 /opt/aizen_core.dat.2 /opt/aizen_core.dat.3 > /opt/aizen_core.dat \
+ && rm -f /opt/aizen_core.dat.1 /opt/aizen_core.dat.2 /opt/aizen_core.dat.3
 COPY aizen.css aizen.js donate.html donate-config.js /opt/aizen/
 COPY sub.html /opt/aizen/sub.tpl.html
 COPY sub.html /opt/aizen/templates/subscription/index.html
